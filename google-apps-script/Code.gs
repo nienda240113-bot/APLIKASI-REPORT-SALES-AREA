@@ -1,11 +1,11 @@
 /**
- * DAILY SALES REPORT -> GOOGLE SHEETS TDP NOVEMBER 2026
+ * DAILY SALES REPORT -> GOOGLE SHEETS TDP DESEMBER 2026
  * Tempel seluruh kode ini di Extensions > Apps Script pada spreadsheet TDP.
  * Deploy sebagai Web app: Execute as Me, Who has access Anyone.
  */
 const CFG = {
   MARKETING_SPREADSHEET_ID: "1JHeYvqSJYNw13-nHem5FQpfbSaimM1Ge9d7OgQtt1OE",
-  SPREADSHEET_ID: "1kHcuWpHAulQCFtYaRGvT0MrnfKRSGnmEwvJu6fY9jBs",
+  SPREADSHEET_ID: "1xRRy5AsCoRPH1miMh0sc3c0d-2-UoU1w_l3DypklDY4",
   DEST_SHEET: "REVENUE",
   LOG_SHEET: "_DAILY_REPORT_SYNC",
   FIRST_STORE_ROW: 9,
@@ -13,14 +13,14 @@ const CFG = {
   STORE_CODE_COL: 1,
   FIRST_DAY_TARGET_COL: 9, // I: awal blok harian pada sheet REVENUE
   DAY_BLOCK_WIDTH: 12,
-  ALLOWED_MONTH: "2026-11"
+  ALLOWED_MONTH: "2026-12"
 };
 
 function doGet(e) {
   const params = (e && e.parameter) || {};
   const action = String(params.action || "");
   if (action === "health") {
-    return json_({ ok: true, version: "2026-11-26-marketing-sync-v1", message: "Apps Script deployment aktif." });
+    return json_({ ok: true, version: "2026-12-01-december-tdp-marketing-sync-v1", message: "Apps Script deployment aktif." });
   }
   if (action !== "sync") {
     return ContentService.createTextOutput("Daily Report sync is ready.");
@@ -87,9 +87,14 @@ function processDailyReport_(e) {
     const receipts = Number(payload.totalStruk);
     const gm = parsePercent_(payload.gmPercent);
 
-    if (!/^2026-11-(0[1-9]|[12][0-9]|30)$/.test(date)) throw new Error("Tanggal harus November 2026. Format tanggal diterima: " + String(payload.date || payload.period || "(kosong)"));
+    const expectedPrefix = CFG.ALLOWED_MONTH + "-";
+    if (!date.startsWith(expectedPrefix)) {
+      throw new Error("Tanggal harus bulan " + CFG.ALLOWED_MONTH + ". Format tanggal diterima: " + String(payload.date || payload.period || "(kosong)"));
+    }
     const day = Number(date.slice(8, 10));
-    if (day < 1 || day > 30) throw new Error("Tanggal tidak valid.");
+    const [yearPart, monthPart] = CFG.ALLOWED_MONTH.split("-").map(Number);
+    const lastDay = new Date(Date.UTC(yearPart, monthPart, 0)).getUTCDate();
+    if (!Number.isInteger(day) || day < 1 || day > lastDay) throw new Error("Tanggal tidak valid untuk bulan " + CFG.ALLOWED_MONTH + ".");
     if (!storeCode) throw new Error("Kode toko kosong.");
     if (!["Shift 1", "Shift 2"].includes(shift)) throw new Error("Shift tidak valid.");
     if (!Number.isFinite(sales) || sales < 0) throw new Error("Actual Sales tidak valid.");
