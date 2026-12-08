@@ -582,7 +582,7 @@ async function syncDailyReportToGoogleSheets(report){
   const form=new URLSearchParams({...payload,action:"sync",_ts:String(Date.now())});
   console.info("Google Sheets sync payload:",Object.fromEntries(form.entries()));
   await fetch(GOOGLE_SHEETS_SYNC_URL,{
-   method:"POST",mode:"no-cors",cache:"no-store",
+   method:"POST",mode:"no-cors",cache:"no-store",keepalive:true,
    headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
    body:form.toString()
   });
@@ -626,7 +626,7 @@ toys:num("catToys"),hbpl:num("catTelur"),fee_base:num("feeBase"),psm,focus,raw_p
 setStatus("Menyimpan laporan ke Supabase...");
 const {error}=await db.from("sales_reports").upsert(report,{onConflict:"period,store_code,shift"});
 if(error){console.error(error);markAsUnsaved();setStatus("Gagal menyimpan: "+error.message);alert("Gagal menyimpan laporan: "+error.message);return}
-isSavedToCloud=true;updateButtonLockState();const sheetsSync=await syncDailyReportToGoogleSheets(report);setStatus(shift==="Shift 1"?`Laporan, Target MTD, Target Tebus/Serba (${getTargetPeriodLabel(date)}), dan Target PSM berhasil tersimpan.`:"Laporan berhasil tersimpan. Semua target tetap tidak diubah.");alert(`Berhasil! ${code} - ${shift} tersimpan di cloud server.${sheetsSync.configured?" Permintaan sinkronisasi Google Sheets sudah dikirim; periksa tab REVENUE.":" Google Sheets belum aktif—URL Apps Script belum dipasang."}`);
+isSavedToCloud=true;updateButtonLockState();const sheetsSync=await syncDailyReportToGoogleSheets(report);setStatus(shift==="Shift 1"?`Laporan, Target MTD, Target Tebus/Serba (${getTargetPeriodLabel(date)}), dan Target PSM berhasil tersimpan.`:"Laporan berhasil tersimpan. Semua target tetap tidak diubah.");alert(`Berhasil! ${code} - ${shift} tersimpan di cloud server.${sheetsSync.configured?" Permintaan sinkronisasi Google Sheets sudah dikirim, tetapi browser tidak dapat memastikan hasil penulisan. Periksa tab REVENUE.":" Google Sheets belum aktif—URL Apps Script belum dipasang."}`);
 }
 function formatPeriodeDate(s){if(!s)return "-";const p=s.split("-");return p.length===3?`${p[2]}-${p[1]}-${p[0]}`:s}
 function generateWaText(){
