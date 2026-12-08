@@ -96,63 +96,86 @@ function processDailyReport_(e) {
     if (!Number.isFinite(receipts) || receipts < 0) throw new Error("Total struk tidak valid.");
     if (gm === null || gm < 0 || gm > 100) throw new Error("GM% harus diisi antara 0 sampai 100.");
 
-    const ss = SpreadsheetApp.openById(CFG.SPREADSHEET_ID);
-    const sheet = ss.getSheetByName(CFG.DEST_SHEET);
-    if (!sheet) throw new Error("Tab REVENUE tidak ditemukan.");
+    const results = { tdp: { ok: false }, marketing: { ok: false } };
+    let destinationRow = null;
+    let actualApc = receipts > 0 ? sales / receipts : 0;
 
-    const codes = sheet.getRange(CFG.FIRST_STORE_ROW, CFG.STORE_CODE_COL,
-      CFG.LAST_STORE_ROW - CFG.FIRST_STORE_ROW + 1, 1).getDisplayValues().flat();
-    const rowIndex = codes.findIndex(v => String(v).trim().toUpperCase() === storeCode);
-    if (rowIndex < 0) throw new Error("Kode toko " + storeCode + " tidak ditemukan di REVENUE.");
-    const destinationRow = CFG.FIRST_STORE_ROW + rowIndex;
+    // Tujuan TDP diproses terpisah agar kegagalan Monitoring tidak membatalkan percobaan TDP.
+    try {
+      const ss = SpreadsheetApp.openById(CFG.SPREADSHEET_ID);
+      const sheet = ss.getSheetByName(CFG.DEST_SHEET);
+      if (!sheet) throw new Error("Tab REVENUE tidak ditemukan.");
+      const codes = sheet.getRange(CFG.FIRST_STORE_ROW, CFG.STORE_CODE_COL,
+        CFG.LAST_STORE_ROW - CFG.FIRST_STORE_ROW + 1, 1).getDisplayValues().flat();
+      const rowIndex = codes.findIndex(v => String(v).trim().toUpperCase() === storeCode);
+      if (rowIndex < 0) throw new Error("Kode toko " + storeCode + " tidak ditemukan di REVENUE.");
+      destinationRow = CFG.FIRST_STORE_ROW + rowIndex;
 
-    const log = getLogSheet_(ss);
-    const records = log.getDataRange().getValues();
-    let foundRow = -1;
-    for (let i = 1; i < records.length; i++) {
-      if (dateKey_(records[i][0]) === date &&
-          String(records[i][1]).trim().toUpperCase() === storeCode &&
-          String(records[i][2]).trim() === shift) {
-        foundRow = i + 1;
-        break;
+      const log = getLogSheet_(ss);
+      const records = log.getDataRange().getValues();
+      let foundRow = -1;
+      for (let i = 1; i < records.length; i++) {
+        if (dateKey_(records[i][0]) === date &&
+            String(records[i][1]).trim().toUpperCase() === storeCode &&
+            String(records[i][2]).trim() === shift) {
+          foundRow = i + 1;
+          break;
+        }
       }
+      const entry = [date, storeCode, shift, sales, receipts, gm, new Date()];
+      if (foundRow > 0) log.getRange(foundRow, 1, 1, entry.length).setValues([entry]);
+      else log.appendRow(entry);
+
+      // SPD = Actual Sales shift ini; STD = Total Struk shift ini.
+      const targetCol = CFG.FIRST_DAY_TARGET_COL + (day - 1) * CFG.DAY_BLOCK_WIDTH;
+      const offsets = day === 1
+        ? { spd: 7, std: 9, apc: 10, gm: 11 }
+        : { spd: 8, std: 9, apc: 10, gm: 11 };
+      const destination = {
+        spd: targetCol + offsets.spd,
+        std: targetCol + offsets.std,
+        apc: targetCol + offsets.apc,
+        gm: targetCol + offsets.gm
+      };
+      sheet.getRange(destinationRow, destination.spd).setValue(sales);
+      sheet.getRange(destinationRow, destination.std).setValue(receipts);
+      sheet.getRange(destinationRow, destination.apc).setValue(actualApc);
+      sheet.getRange(destinationRow, destination.gm).setValue(gm);
+      results.tdp = {
+        ok: true,
+        row: destinationRow,
+        spd: sheet.getRange(destinationRow, destination.spd).getA1Notation(),
+        std: sheet.getRange(destinationRow, destination.std).getA1Notation(),
+        apc: sheet.getRange(destinationRow, destination.apc).getA1Notation(),
+        gm: sheet.getRange(destinationRow, destination.gm).getA1Notation()
+      };
+    } catch (tdpError) {
+      results.tdp = { ok: false, error: String(tdpError.message || tdpError) };
+      console.error("TDP write failed: " + results.tdp.error);
     }
-    const entry = [date, storeCode, shift, sales, receipts, gm, new Date()];
-    if (foundRow > 0) log.getRange(foundRow, 1, 1, entry.length).setValues([entry]);
-    else log.appendRow(entry);
 
-    // TULIS NILAI SHIFT YANG SEDANG DISIMPAN, TANPA MENJUMLAHKAN SHIFT 1 + SHIFT 2.
-    // SPD = Actual Sales shift ini; STD = Total Struk shift ini;
-    // APC = Actual Sales / Total Struk; GM% = GM% yang diisi pada aplikasi.
-    const targetCol = CFG.FIRST_DAY_TARGET_COL + (day - 1) * CFG.DAY_BLOCK_WIDTH;
-    const offsets = day === 1
-      ? { spd: 7, std: 9, apc: 10, gm: 11 }
-      : { spd: 8, std: 9, apc: 10, gm: 11 };
+    // Monitoring Marketing tetap dicoba walaupun penulisan TDP gagal.
+    try {
+      results.marketing = {
+        ok: true,
+        cells: writeMarketingMonitoring_(payload, date, day, storeCode, shift)
+      };
+    } catch (marketingError) {
+      results.marketing = { ok: false, error: String(marketingError.message || marketingError) };
+      console.error("Monitoring Marketing write failed: " + results.marketing.error);
+    }
 
-    const apc = receipts > 0 ? sales / receipts : 0;
-    // Kolom ACTUAL: hari 1 = P/R/S/T; hari 2+ = AC/AD/AE/AF,
-    // lalu berulang setiap 12 kolom. TARGET dan ACV tidak disentuh.
-    const destination = {
-      spd: targetCol + offsets.spd,
-      std: targetCol + offsets.std,
-      apc: targetCol + offsets.apc,
-      gm: targetCol + offsets.gm
-    };
-    console.log("REVENUE write map: row=" + destinationRow +
-      ", day=" + day +
-      ", SPD=" + sheet.getRange(1, destination.spd).getA1Notation().replace("1", "") +
-      ", STD=" + sheet.getRange(1, destination.std).getA1Notation().replace("1", "") +
-      ", APC=" + sheet.getRange(1, destination.apc).getA1Notation().replace("1", "") +
-      ", GM=" + sheet.getRange(1, destination.gm).getA1Notation().replace("1", ""));
-    sheet.getRange(destinationRow, destination.spd).setValue(sales);
-    sheet.getRange(destinationRow, destination.std).setValue(receipts);
-    sheet.getRange(destinationRow, destination.apc).setValue(apc);
-    sheet.getRange(destinationRow, destination.gm).setValue(gm);
-    const marketingResult = writeMarketingMonitoring_(payload, date, day, storeCode, shift);
     SpreadsheetApp.flush();
-    return json_({ ok: true, date, store_code: storeCode, shift, row: destinationRow,
-      actual_spd: sales, actual_std: receipts, actual_apc: apc, actual_gm: gm,
-      marketing: marketingResult });
+    const allOk = results.tdp.ok && results.marketing.ok;
+    return json_({
+      ok: allOk,
+      error: allOk ? undefined :
+        "Sinkronisasi belum lengkap. TDP: " + (results.tdp.ok ? "OK" : results.tdp.error) +
+        "; Monitoring Marketing: " + (results.marketing.ok ? "OK" : results.marketing.error),
+      date, store_code: storeCode, shift,
+      actual_spd: sales, actual_std: receipts, actual_apc: actualApc, actual_gm: gm,
+      destinations: results
+    });
   } catch (err) {
     console.error(err);
     return json_({ ok: false, error: String(err.message || err) });
