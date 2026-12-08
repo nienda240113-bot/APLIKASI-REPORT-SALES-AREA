@@ -87,7 +87,7 @@ function processDailyReport_(e) {
     const receipts = Number(payload.totalStruk);
     const gm = parsePercent_(payload.gmPercent);
 
-    if (!/^2026-11-(0[1-9]|[12][0-9]|30)$/.test(date)) throw new Error("Tanggal harus November 2026. Format tanggal diterima: " + String(payload.date || payload.period || "(kosong)"));
+    if (!/^2026-12-(0[1-9]|[12][0-9]|3[01])$/.test(date)) throw new Error("Tanggal harus November 2026. Format tanggal diterima: " + String(payload.date || payload.period || "(kosong)"));
     const day = Number(date.slice(8, 10));
     if (day < 1 || day > 30) throw new Error("Tanggal tidak valid.");
     if (!storeCode) throw new Error("Kode toko kosong.");
