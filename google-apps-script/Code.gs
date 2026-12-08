@@ -1,11 +1,11 @@
 /**
- * DAILY SALES REPORT -> GOOGLE SHEETS TDP NOVEMBER 2026
+ * DAILY SALES REPORT -> GOOGLE SHEETS TDP DESEMBER 2026
  * Tempel seluruh kode ini di Extensions > Apps Script pada spreadsheet TDP.
  * Deploy sebagai Web app: Execute as Me, Who has access Anyone.
  */
 const CFG = {
   MARKETING_SPREADSHEET_ID: "1YoG9vYeShwfBaVVEZGqHdxjqs7lGGMAmAR_s0POJkNI",
-  SPREADSHEET_ID: "1xRRy5AsCoRPH1miMh0sc3c0d-2-UoU1w_l3DypklDY4",
+  SPREADSHEET_ID: "1kHcuWpHAulQCFtYaRGvT0MrnfKRSGnmEwvJu6fY9jBs",
   DEST_SHEET: "REVENUE",
   LOG_SHEET: "_DAILY_REPORT_SYNC",
   FIRST_STORE_ROW: 9,
@@ -20,7 +20,7 @@ function doGet(e) {
   const params = (e && e.parameter) || {};
   const action = String(params.action || "");
   if (action === "health") {
-    return json_({ ok: true, version: "2026-12-09-dual-destination-v4", message: "Apps Script deployment aktif." });
+    return json_({ ok: true, version: "2026-12-09-tdp-december-marketing-v5", message: "Apps Script deployment aktif." });
   }
   if (action !== "sync") {
     return ContentService.createTextOutput("Daily Report sync is ready.");
