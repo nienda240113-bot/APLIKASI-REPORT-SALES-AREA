@@ -360,7 +360,6 @@ body.dark-mode{--ink:#e8eefc;--muted:#aab7ce;--line:#293852;background:#101827;b
 <script>
 const SUPABASE_URL = "https://veztafgppkxbcmcztqyq.supabase.co";
 // Tempel URL Web App Google Apps Script setelah deployment.
-const GOOGLE_SHEETS_SYNC_URL = "https://script.google.com/macros/s/AKfycby0mwy2u6fP2Y1gKOxap5rAsNg3PaySZVpTOpcSF4Zj-sGlyrP2dH0TyZPmunv0llwECg/exec";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-CtUTykn1UsuazPDDJariQ_hsTrTnys";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const DEFAULT_PSM_NAMES = ["Aqua","Buavita","FF","Tango","H&S","French","Mamy poko","Biore","PSM Item 9","PSM Item 10"];
@@ -555,19 +554,15 @@ function parsePercentValue(value){if(value===null||value===undefined||String(val
 function calculateDailySalesKpis(report){const actual=Number(report?.actualSales??report?.actual??0)||0;const receipts=Number(report?.totalStruk??report?.total_receipt??0)||0;return{spd:actual,std:receipts,apc:receipts>0?actual/receipts:0,gmPercent:parsePercentValue(report?.gmPercent??report?.gm_percent??0)}}
 
 async function syncDailyReportToGoogleSheets(report){
- if(!GOOGLE_SHEETS_SYNC_URL){
-  console.info("Google Sheets sync belum aktif: URL Apps Script belum dipasang.");
-  return {configured:false};
- }
  const payload={
-  date:String(report.period||""),
   period:String(report.period||""),
+  date:String(report.period||""),
   store_code:String(report.store_code||""),
   shift:String(report.shift||""),
-  actualSales:String(report.actual??0),
-  totalStruk:String(report.total_receipt??0),
-  gmPercent:String(report.raw_payload?.gmPercent??""),
-  reportData:JSON.stringify({
+  actualSales:Number(report.actual)||0,
+  totalStruk:Number(report.total_receipt)||0,
+  gmPercent:parsePercentValue(report.raw_payload?.gmPercent??0),
+  reportData:{
    psm:Array.isArray(report.psm)?report.psm.map(x=>({actual:Number(x.actual)||0})):[],
    focus:Array.isArray(report.focus)?report.focus.map(x=>({actual:Number(x.actual)||0,target:Number(x.target)||0})):[],
    newMember:Number(report.new_member)||0,
@@ -575,58 +570,73 @@ async function syncDailyReportToGoogleSheets(report){
    memberReceipts:Number(report.member_receipt)||0,
    toys:Number(report.toys)||0,
    eggs:Number(report.hbpl)||0
-  })
+  }
  };
- try{
-  // Kirim form-urlencoded melalui POST agar Apps Script menerima field dari e.parameter.
-  const form=new URLSearchParams({...payload,action:"sync",_ts:String(Date.now())});
-  console.info("Google Sheets sync payload:",Object.fromEntries(form.entries()));
-  await fetch(GOOGLE_SHEETS_SYNC_URL,{
-   method:"POST",mode:"no-cors",cache:"no-store",keepalive:true,
-   headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
-   body:form.toString()
-  });
-  return {configured:true,submitted:true};
- }catch(error){
-  console.error("Pengiriman ke Google Sheets gagal:",error);
-  return {configured:true,error};
- }
+ const {data,error}=await db.functions.invoke("sync-revenue",{body:payload});
+ if(error)throw new Error("Fungsi sinkronisasi Supabase gagal: "+(error.message||String(error)));
+ if(!data||data.ok!==true)throw new Error(data?.error||"Google Sheets belum mengonfirmasi penerimaan data.");
+ return {configured:true,success:true,data};
 }
-
 async function saveReportToCloud(){
-const code=$("storeSelect").value,shift=$("shiftSelect").value,date=$("datePicker").value;
-if(!code||!shift||!date){alert("Pilih tanggal, toko, dan shift terlebih dahulu.");return}
-const storeName=$("storeSelect").selectedOptions[0].textContent.split(" / ").slice(1).join(" / ");
-const raw=collectFormData();const psm=[],focus=[];
-// Target tetap disimpan sekali per kode toko saat menyimpan Shift 1.
-if(shift==="Shift 1"){
- const monthStart=date.slice(0,7)+"-01";
- const monthlyTarget={store_code:code,month_start:monthStart,target_mtd:num("targetMTD"),updated_at:new Date().toISOString()};
- const {error:monthlyTargetError}=await db.from("store_monthly_targets").upsert(monthlyTarget,{onConflict:"store_code,month_start"});
- if(monthlyTargetError){setStatus("Target MTD bulanan gagal disimpan: "+monthlyTargetError.message);alert("Target MTD belum tersimpan. Pastikan tabel store_monthly_targets sudah dibuat di Supabase. "+monthlyTargetError.message);return}
- const periodTarget={store_code:code,month_start:monthStart,period_no:getTargetPeriod(date),target_tebus:num("targ_fokus1"),target_serba:num("targ_fokus2"),updated_at:new Date().toISOString()};
- const {error:periodTargetError}=await db.from("store_period_targets").upsert(periodTarget,{onConflict:"store_code,month_start,period_no"});
- if(periodTargetError){setStatus("Target Tebus/Serba gagal disimpan: "+periodTargetError.message);alert("Target MTD tersimpan, tetapi target Tebus Murah/Serba Gratis gagal disimpan. Pastikan SQL target periode sudah dijalankan di Supabase. "+periodTargetError.message);return}
- const psmPeriodTarget={store_code:code,month_start:monthStart,period_no:getPsmPeriod(date),psm_targets:Array.from({length:10},(_,i)=>Number($("targ_psm"+(i+1)).value)||0),updated_at:new Date().toISOString()};
- const {error:targetError}=await db.from("store_psm_period_targets").upsert(psmPeriodTarget,{onConflict:"store_code,month_start,period_no"});
- if(targetError){setStatus("Target PSM periode gagal disimpan: "+targetError.message);alert("Target MTD dan Tebus/Serba tersimpan, tetapi Target PSM periode gagal disimpan. Jalankan SQL tabel store_psm_period_targets terlebih dahulu. "+targetError.message);return}
-}
-for(let i=1;i<=10;i++)psm.push({name:$(`name_psm${i}`).value,target:calculatePsmTargetPerShift($(`targ_psm${i}`).value,date),actual:Number($(`act_psm${i}`).value)||0,percent:numericValue($(`persen_psm${i}`).value)});
-for(let i=1;i<=4;i++){
- const periodTarget=Number($(`targ_fokus${i}`).value)||0;
- const shiftTarget=i<=2?calculateFocusTargetPerShift(periodTarget,date):periodTarget;
- focus.push({name:FOCUS_NAMES[i-1],target:shiftTarget,period_target:i<=2?periodTarget:null,actual:Number($(`act_fokus${i}`).value)||0,percent:numericValue($(`persen_fokus${i}`).value)});
-}
-const report={period:date,store_code:code,store_name:storeName,shift,wh:"Bekasi",am:"SRD",ac:"TRIYANTO",
-time_factor:numericValue($("timeFactor").value),target_mtd:num("targetMTD"),target_tf:numericValue($("targetTimeFactor").value),
-actual:num("actualSales"),achieve_mtd:numericValue($("achieveMTD").value),achieve_tf:numericValue($("achieveTF").value),
-gap_target:numericValue($("gapTarget").value),gap_tf:numericValue($("gapTF").value),
-new_member:num("actualNewMember"),member_receipt:num("strukMember"),total_receipt:num("totalStruk"),
-toys:num("catToys"),hbpl:num("catTelur"),fee_base:num("feeBase"),psm,focus,raw_payload:raw};
-setStatus("Menyimpan laporan ke Supabase...");
-const {error}=await db.from("sales_reports").upsert(report,{onConflict:"period,store_code,shift"});
-if(error){console.error(error);markAsUnsaved();setStatus("Gagal menyimpan: "+error.message);alert("Gagal menyimpan laporan: "+error.message);return}
-isSavedToCloud=true;updateButtonLockState();const sheetsSync=await syncDailyReportToGoogleSheets(report);setStatus(shift==="Shift 1"?`Laporan, Target MTD, Target Tebus/Serba (${getTargetPeriodLabel(date)}), dan Target PSM berhasil tersimpan.`:"Laporan berhasil tersimpan. Semua target tetap tidak diubah.");alert(`Berhasil! ${code} - ${shift} tersimpan di cloud server.${sheetsSync.configured?" Permintaan sinkronisasi Google Sheets sudah dikirim, tetapi browser tidak dapat memastikan hasil penulisan. Periksa tab REVENUE.":" Google Sheets belum aktif—URL Apps Script belum dipasang."}`);
+ if(window.__savingDailyReport)return;
+ const code=$("storeSelect").value,shift=$("shiftSelect").value,date=$("datePicker").value;
+ if(!code||!shift||!date){alert("Pilih tanggal, toko, dan shift terlebih dahulu.");return}
+ window.__savingDailyReport=true;
+ const saveButton=$("btnSave"),oldButtonText=saveButton.textContent;
+ saveButton.disabled=true;saveButton.textContent="⏳ Menyimpan laporan...";
+ try{
+  const storeName=$("storeSelect").selectedOptions[0].textContent.split(" / ").slice(1).join(" / ");
+  const raw=collectFormData();
+  if(shift==="Shift 1"){
+   const monthStart=date.slice(0,7)+"-01";
+   const monthlyTarget={store_code:code,month_start:monthStart,target_mtd:num("targetMTD"),updated_at:new Date().toISOString()};
+   const {error:monthlyTargetError}=await db.from("store_monthly_targets").upsert(monthlyTarget,{onConflict:"store_code,month_start"});
+   if(monthlyTargetError)throw new Error("Target MTD bulanan gagal disimpan: "+monthlyTargetError.message);
+   const periodTarget={store_code:code,month_start:monthStart,period_no:getTargetPeriod(date),target_tebus:num("targ_fokus1"),target_serba:num("targ_fokus2"),updated_at:new Date().toISOString()};
+   const {error:periodTargetError}=await db.from("store_period_targets").upsert(periodTarget,{onConflict:"store_code,month_start,period_no"});
+   if(periodTargetError)throw new Error("Target Tebus/Serba gagal disimpan: "+periodTargetError.message);
+   const psmPeriodTarget={store_code:code,month_start:monthStart,period_no:getPsmPeriod(date),psm_targets:Array.from({length:10},(_,i)=>Number($("targ_psm"+(i+1)).value)||0),updated_at:new Date().toISOString()};
+   const {error:targetError}=await db.from("store_psm_period_targets").upsert(psmPeriodTarget,{onConflict:"store_code,month_start,period_no"});
+   if(targetError)throw new Error("Target PSM periode gagal disimpan: "+targetError.message);
+  }
+  const psm=[];
+  for(let i=1;i<=10;i++)psm.push({name:$("name_psm"+i).value,target:calculatePsmTargetPerShift($("targ_psm"+i).value,date),actual:Number($("act_psm"+i).value)||0,percent:numericValue($("persen_psm"+i).value)});
+  const focus=[];
+  for(let i=1;i<=4;i++){
+   const periodTarget=Number($("targ_fokus"+i).value)||0;
+   const shiftTarget=i<=2?calculateFocusTargetPerShift(periodTarget,date):periodTarget;
+   focus.push({name:FOCUS_NAMES[i-1],target:shiftTarget,period_target:i<=2?periodTarget:null,actual:Number($("act_fokus"+i).value)||0,percent:numericValue($("persen_fokus"+i).value)});
+  }
+  const report={period:date,store_code:code,store_name:storeName,shift,wh:"Bekasi",am:"SRD",ac:"TRIYANTO",
+   time_factor:numericValue($("timeFactor").value),target_mtd:num("targetMTD"),target_tf:numericValue($("targetTimeFactor").value),
+   actual:num("actualSales"),achieve_mtd:numericValue($("achieveMTD").value),achieve_tf:numericValue($("achieveTF").value),
+   gap_target:numericValue($("gapTarget").value),gap_tf:numericValue($("gapTF").value),
+   new_member:num("actualNewMember"),member_receipt:num("strukMember"),total_receipt:num("totalStruk"),
+   toys:num("catToys"),hbpl:num("catTelur"),fee_base:num("feeBase"),psm,focus,raw_payload:raw};
+  setStatus("Menyimpan laporan ke Supabase...");
+  const {error}=await db.from("sales_reports").upsert(report,{onConflict:"period,store_code,shift"});
+  if(error)throw new Error("Gagal menyimpan laporan ke Supabase: "+error.message);
+  isSavedToCloud=true;updateButtonLockState();
+  setStatus("Laporan tersimpan di Supabase. Mengirim ke TDP dan Monitoring Marketing...");
+  try{
+   await syncDailyReportToGoogleSheets(report);
+   setStatus("BERHASIL: laporan tersimpan di Supabase, TDP, dan Monitoring Marketing.");
+   alert("Berhasil! "+code+" - "+shift+" tersimpan di Supabase dan sudah dikonfirmasi masuk ke TDP serta Monitoring Marketing.");
+  }catch(syncError){
+   console.error("Sinkronisasi Google Sheets gagal:",syncError);
+   setStatus("Laporan aman di Supabase, tetapi belum terkirim ke TDP/Monitoring Marketing. Tekan Simpan lagi untuk mencoba ulang. Penyebab: "+syncError.message);
+   alert("Laporan "+code+" - "+shift+" sudah tersimpan di Supabase, tetapi sinkronisasi ke TDP/Monitoring Marketing belum berhasil. Tekan Simpan lagi setelah kendala diperbaiki.\n\nPenyebab: "+syncError.message);
+  }
+ }catch(error){
+  console.error("Simpan laporan gagal:",error);
+  markAsUnsaved();
+  setStatus("GAGAL menyimpan laporan: "+error.message);
+  alert("Gagal menyimpan laporan: "+error.message);
+ }finally{
+  window.__savingDailyReport=false;
+  saveButton.disabled=false;saveButton.textContent=oldButtonText;
+  updateButtonLockState();
+ }
 }
 function formatPeriodeDate(s){if(!s)return "-";const p=s.split("-");return p.length===3?`${p[2]}-${p[1]}-${p[0]}`:s}
 function generateWaText(){
