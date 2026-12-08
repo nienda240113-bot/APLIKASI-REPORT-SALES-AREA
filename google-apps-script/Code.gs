@@ -13,14 +13,14 @@ const CFG = {
   STORE_CODE_COL: 1,
   FIRST_DAY_TARGET_COL: 9, // I: awal blok harian pada sheet REVENUE
   DAY_BLOCK_WIDTH: 12,
-  ALLOWED_MONTH: "2026-11"
+  ALLOWED_MONTH: "2026-12"
 };
 
 function doGet(e) {
   const params = (e && e.parameter) || {};
   const action = String(params.action || "");
   if (action === "health") {
-    return json_({ ok: true, version: "2026-11-26-marketing-sync-v1", message: "Apps Script deployment aktif." });
+    return json_({ ok: true, version: "2026-12-08-marketing-sync-v2", message: "Apps Script deployment aktif." });
   }
   if (action !== "sync") {
     return ContentService.createTextOutput("Daily Report sync is ready.");
@@ -87,9 +87,9 @@ function processDailyReport_(e) {
     const receipts = Number(payload.totalStruk);
     const gm = parsePercent_(payload.gmPercent);
 
-    if (!/^2026-12-(0[1-9]|[12][0-9]|3[01])$/.test(date)) throw new Error("Tanggal harus November 2026. Format tanggal diterima: " + String(payload.date || payload.period || "(kosong)"));
+    if (!/^2026-12-(0[1-9]|[12][0-9]|3[01])$/.test(date)) throw new Error("Tanggal harus Desember 2026. Format tanggal diterima: " + String(payload.date || payload.period || "(kosong)"));
     const day = Number(date.slice(8, 10));
-    if (day < 1 || day > 30) throw new Error("Tanggal tidak valid.");
+    if (day < 1 || day > 31) throw new Error("Tanggal tidak valid.");
     if (!storeCode) throw new Error("Kode toko kosong.");
     if (!["Shift 1", "Shift 2"].includes(shift)) throw new Error("Shift tidak valid.");
     if (!Number.isFinite(sales) || sales < 0) throw new Error("Actual Sales tidak valid.");
