@@ -20,7 +20,7 @@ function doGet(e) {
   const params = (e && e.parameter) || {};
   const action = String(params.action || "");
   if (action === "health") {
-    return json_({ ok: true, version: "2026-12-08-marketing-sync-v2", message: "Apps Script deployment aktif." });
+    return json_({ ok: true, version: "2026-12-08-dual-destination-v3", message: "Apps Script deployment aktif." });
   }
   if (action !== "sync") {
     return ContentService.createTextOutput("Daily Report sync is ready.");
