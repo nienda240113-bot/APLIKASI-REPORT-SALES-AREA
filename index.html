@@ -555,19 +555,15 @@ function parsePercentValue(value){if(value===null||value===undefined||String(val
 function calculateDailySalesKpis(report){const actual=Number(report?.actualSales??report?.actual??0)||0;const receipts=Number(report?.totalStruk??report?.total_receipt??0)||0;return{spd:actual,std:receipts,apc:receipts>0?actual/receipts:0,gmPercent:parsePercentValue(report?.gmPercent??report?.gm_percent??0)}}
 
 async function syncDailyReportToGoogleSheets(report){
- if(!GOOGLE_SHEETS_SYNC_URL){
-  console.info("Google Sheets sync belum aktif: URL Apps Script belum dipasang.");
-  return {configured:false};
- }
  const payload={
-  date:String(report.period||""),
   period:String(report.period||""),
+  date:String(report.period||""),
   store_code:String(report.store_code||""),
   shift:String(report.shift||""),
   actualSales:String(report.actual??0),
   totalStruk:String(report.total_receipt??0),
   gmPercent:String(report.raw_payload?.gmPercent??""),
-  reportData:JSON.stringify({
+  reportData:{
    psm:Array.isArray(report.psm)?report.psm.map(x=>({actual:Number(x.actual)||0})):[],
    focus:Array.isArray(report.focus)?report.focus.map(x=>({actual:Number(x.actual)||0,target:Number(x.target)||0})):[],
    newMember:Number(report.new_member)||0,
@@ -575,21 +571,16 @@ async function syncDailyReportToGoogleSheets(report){
    memberReceipts:Number(report.member_receipt)||0,
    toys:Number(report.toys)||0,
    eggs:Number(report.hbpl)||0
-  })
+  }
  };
  try{
-  // Kirim form-urlencoded melalui POST agar Apps Script menerima field dari e.parameter.
-  const form=new URLSearchParams({...payload,action:"sync",_ts:String(Date.now())});
-  console.info("Google Sheets sync payload:",Object.fromEntries(form.entries()));
-  await fetch(GOOGLE_SHEETS_SYNC_URL,{
-   method:"POST",mode:"no-cors",cache:"no-store",keepalive:true,
-   headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
-   body:form.toString()
-  });
-  return {configured:true,submitted:true};
+  const {data,error}=await db.functions.invoke("sync-revenue",{body:payload});
+  if(error) throw new Error(error.message||"Edge Function gagal dipanggil.");
+  if(!data||data.ok!==true) throw new Error(data?.error||"Sinkronisasi belum dikonfirmasi oleh server.");
+  return {configured:true,success:true,data};
  }catch(error){
-  console.error("Pengiriman ke Google Sheets gagal:",error);
-  return {configured:true,error};
+  console.error("Sinkronisasi Google Sheets gagal:",error);
+  return {configured:true,success:false,error:error.message||String(error)};
  }
 }
 
@@ -626,7 +617,7 @@ toys:num("catToys"),hbpl:num("catTelur"),fee_base:num("feeBase"),psm,focus,raw_p
 setStatus("Menyimpan laporan ke Supabase...");
 const {error}=await db.from("sales_reports").upsert(report,{onConflict:"period,store_code,shift"});
 if(error){console.error(error);markAsUnsaved();setStatus("Gagal menyimpan: "+error.message);alert("Gagal menyimpan laporan: "+error.message);return}
-isSavedToCloud=true;updateButtonLockState();const sheetsSync=await syncDailyReportToGoogleSheets(report);setStatus(shift==="Shift 1"?`Laporan, Target MTD, Target Tebus/Serba (${getTargetPeriodLabel(date)}), dan Target PSM berhasil tersimpan.`:"Laporan berhasil tersimpan. Semua target tetap tidak diubah.");alert(`Berhasil! ${code} - ${shift} tersimpan di cloud server.${sheetsSync.configured?" Permintaan sinkronisasi Google Sheets sudah dikirim, tetapi browser tidak dapat memastikan hasil penulisan. Periksa tab REVENUE.":" Google Sheets belum aktif—URL Apps Script belum dipasang."}`);
+isSavedToCloud=true;updateButtonLockState();const sheetsSync=await syncDailyReportToGoogleSheets(report);if(sheetsSync.success){setStatus("Laporan tersimpan di Supabase dan sinkronisasi Google Sheets berhasil dikonfirmasi.");alert(`Berhasil! ${code} - ${shift} tersimpan di Supabase dan berhasil disinkronkan ke TDP serta Monitoring Marketing.`)}else{setStatus("Laporan aman tersimpan di Supabase, tetapi sinkronisasi Google Sheets gagal: "+sheetsSync.error);alert(`Laporan ${code} - ${shift} sudah tersimpan di Supabase, tetapi belum berhasil dikirim ke Google Sheets.\n\nPenyebab: ${sheetsSync.error}\n\nSilakan tekan Simpan lagi setelah kendala diperbaiki; data Supabase tidak hilang.`)}
 }
 function formatPeriodeDate(s){if(!s)return "-";const p=s.split("-");return p.length===3?`${p[2]}-${p[1]}-${p[0]}`:s}
 function generateWaText(){
