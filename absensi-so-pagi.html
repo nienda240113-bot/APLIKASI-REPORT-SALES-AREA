@@ -43,7 +43,7 @@
 <form id="form">
 <div class="grid">
 <div class="field"><label for="staff">Nama lengkap staf *</label><input id="staff" required minlength="2" maxlength="100" placeholder="Masukkan nama lengkap" autocomplete="name"></div>
-<div class="field"><label for="code">NIK / ID staf (opsional)</label><input id="code" maxlength="40" placeholder="Masukkan nomor staf"></div>
+
 <div class="field"><label for="location">Lokasi perbantuan *</label><select id="location" required><option value="">Pilih lokasi tugas</option></select></div>
 <div class="field"><label for="status">Status kehadiran *</label><select id="status" required><option value="HADIR">Hadir</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option></select></div>
 <div class="field full"><label for="note">Catatan (opsional)</label><input id="note" maxlength="180" placeholder="Contoh: tiba di lokasi / keterangan izin"></div>
@@ -57,7 +57,7 @@
 <div class="loclist" id="loclist"></div>
 <div style="height:18px"></div>
 <div class="toolbar"><input class="filter" id="search" placeholder="Cari nama staf..."><select class="filter" id="filterLoc"><option value="">Semua lokasi</option></select><select class="filter" id="filterStatus"><option value="">Semua status</option><option>HADIR</option><option>IZIN</option><option>SAKIT</option></select><button class="tab" id="refresh" type="button">↻ Refresh</button><button class="tab" id="csv" type="button">↓ Export CSV</button></div>
-<div class="tablewrap"><table><thead><tr><th>No</th><th>Nama staf</th><th>ID staf</th><th>Lokasi</th><th>Status</th><th>Waktu</th></tr></thead><tbody id="rows"><tr><td colspan="6">Memuat data...</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>No</th><th>Nama staf</th><th>Lokasi</th><th>Status</th><th>Waktu</th></tr></thead><tbody id="rows"><tr><td colspan="5">Memuat data...</td></tr></tbody></table></div>
 </section>
 <div class="footer">ABSENSI SO PAGI • RAYA KP. UTAN • Data tersimpan di Supabase</div>
 </div>
@@ -84,18 +84,18 @@ function updateDashboard(){
 }
 function renderRows(){
  const q=$("search").value.trim().toLowerCase(),loc=$("filterLoc").value,status=$("filterStatus").value;
- const filtered=records.filter(x=>(!q||x.staff_name.toLowerCase().includes(q)||String(x.employee_code||"").toLowerCase().includes(q))&&(!loc||x.location===loc)&&(!status||x.attendance_status===status));
- $("rows").innerHTML=filtered.length?filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.staff_name)+'</b></td><td>'+esc(x.employee_code||"—")+'</td><td>'+esc(x.location)+'</td><td><span class="tag '+x.attendance_status.toLowerCase()+'">'+x.attendance_status+'</span></td><td>'+new Date(x.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join(""):'<tr><td colspan="6">Belum ada data yang cocok.</td></tr>';
+ const filtered=records.filter(x=>(!q||x.staff_name.toLowerCase().includes(q).includes(q))&&(!loc||x.location===loc)&&(!status||x.attendance_status===status));
+ $("rows").innerHTML=filtered.length?filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.staff_name)+'</b></td><td>'+esc(x.employee_code||"—")+'</td><td>'+esc(x.location)+'</td><td><span class="tag '+x.attendance_status.toLowerCase()+'">'+x.attendance_status+'</span></td><td>'+new Date(x.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join(""):'<tr><td colspan="5">Belum ada data yang cocok.</td></tr>';
 }
 async function loadData(){
- $("rows").innerHTML='<tr><td colspan="6">Memuat data dari Supabase...</td></tr>';
- const {data,error}=await db.from("so_morning_attendance").select("id,event_date,staff_name,employee_code,location,attendance_status,note,checked_in_at").eq("event_date",EVENT_DATE).order("checked_in_at",{ascending:false});
- if(error){$("rows").innerHTML='<tr><td colspan="6">Gagal memuat data: '+esc(error.message)+'</td></tr>';return;}
+ $("rows").innerHTML='<tr><td colspan="5">Memuat data dari Supabase...</td></tr>';
+ const {data,error}=await db.from("so_morning_attendance").select("id,event_date,staff_name,location,attendance_status,note,checked_in_at").eq("event_date",EVENT_DATE).order("checked_in_at",{ascending:false});
+ if(error){$("rows").innerHTML='<tr><td colspan="5">Gagal memuat data: '+esc(error.message)+'</td></tr>';return;}
  records=data||[];updateDashboard();
 }
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("submit");btn.disabled=true;btn.textContent="MENYIMPAN ABSENSI...";
- const payload={event_date:EVENT_DATE,staff_name:$("staff").value.trim(),employee_code:$("code").value.trim()||null,location:$("location").value,attendance_status:$("status").value,note:$("note").value.trim()||null};
+ const payload={event_date:EVENT_DATE,staff_name:$("staff").value.trim(),location:$("location").value,attendance_status:$("status").value,note:$("note").value.trim()||null};
  try{
   const {error}=await db.from("so_morning_attendance").insert(payload);
   if(error){if(error.code==="23505")throw new Error("Nama staf ini sudah tercatat untuk tanggal 14 Desember 2026. Hubungi admin jika perlu koreksi.");throw error;}
@@ -106,7 +106,7 @@ $("form").addEventListener("submit",async e=>{
 document.querySelectorAll(".tab[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));$("checkin").hidden=btn.dataset.tab!=="checkin";$("dashboard").hidden=btn.dataset.tab!=="dashboard";if(btn.dataset.tab==="dashboard")loadData();}));
 ["search","filterLoc","filterStatus"].forEach(id=>$(id).addEventListener("input",renderRows));
 $("refresh").addEventListener("click",loadData);
-$("csv").addEventListener("click",()=>{const data=[["Nama staf","ID staf","Lokasi","Status","Tanggal","Waktu"],...records.map(x=>[x.staff_name,x.employee_code||"",x.location,x.attendance_status,x.event_date,new Date(x.checked_in_at).toLocaleString("id-ID")])];const csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="absensi-so-pagi-raya-kp-utan-14-12-2026.csv";a.click();URL.revokeObjectURL(a.href);});
+$("csv").addEventListener("click",()=>{const data=[["Nama staf","Lokasi","Status","Tanggal","Waktu"],...records.map(x=>[x.staff_name,x.location,x.attendance_status,x.event_date,new Date(x.checked_in_at).toLocaleString("id-ID")])];const csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="absensi-so-pagi-raya-kp-utan-14-12-2026.csv";a.click();URL.revokeObjectURL(a.href);});
 initLocations();loadData();
 </script>
 </body>
