@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101c36">
+<title>Absensi SO Pagi | Raya KP. Utan</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0"></script>
+<style>
+:root{--navy:#101c36;--navy2:#17294b;--blue:#3977f6;--cyan:#35d4c2;--ink:#17233b;--muted:#71809a;--line:#e6ecf5;--bg:#f3f6fc;--white:#fff;--green:#0e9b71;--red:#d94d64;--amber:#b87913}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 8% 0%,#dce8ff 0,transparent 28%),radial-gradient(circle at 100% 18%,#d8f8f1 0,transparent 24%),var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink);min-height:100vh}
+.wrap{width:min(1120px,100%);margin:auto;padding:20px}.hero{position:relative;overflow:hidden;border-radius:28px;padding:28px;color:#fff;background:linear-gradient(120deg,#101c36,#1b3970 58%,#087e83);box-shadow:0 20px 50px #142d5b28}
+.hero:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #ffffff25;border-radius:50%;right:-70px;top:-150px;box-shadow:0 0 0 28px #ffffff0a,0 0 0 58px #ffffff08}
+.eyebrow{font-size:11px;font-weight:900;letter-spacing:2px;color:#a9d8ff}.hero h1{font-size:clamp(26px,5vw,42px);line-height:1.08;margin:12px 0 8px;letter-spacing:-1px}.hero p{color:#d1e0f8;margin:0;font-size:14px}.hero-meta{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}.pill{border:1px solid #ffffff35;background:#ffffff12;border-radius:99px;padding:8px 12px;font-size:12px;font-weight:750}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}.stat,.panel{background:#ffffffed;border:1px solid #fff;border-radius:20px;box-shadow:0 9px 28px #1a31570b}.stat{padding:16px}.stat small{display:block;color:var(--muted);font-weight:750;font-size:11px;text-transform:uppercase;letter-spacing:.7px}.stat strong{display:block;font-size:28px;letter-spacing:-1px;margin-top:5px}.stat span{font-size:11px;color:var(--muted)}
+.tabs{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}.tab{border:1px solid #dbe4f2;background:#fff;border-radius:12px;padding:11px 16px;font-weight:800;color:#52627d;cursor:pointer}.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.panel{padding:20px;margin-bottom:16px}.panel h2{font-size:18px;margin:0 0 5px}.sub{font-size:12px;color:var(--muted);margin:0 0 17px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field label{display:block;font-size:12px;font-weight:800;color:#435574;margin-bottom:7px}.field input,.field select,.field textarea,.filter{width:100%;border:1px solid #dce5f1;border-radius:12px;padding:13px;background:#fbfcff;color:var(--ink);font:inherit;outline:none;min-height:48px}.field input:focus,.field select:focus,.filter:focus{border-color:#5d8af0;box-shadow:0 0 0 4px #3977f61b}.field.full{grid-column:1/-1}.locations{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:9px}.loc{border:1px solid #e1e8f2;background:#fbfcff;padding:11px;border-radius:12px;font-size:12px;font-weight:750;color:#435574;display:flex;align-items:center;gap:7px}.loc i{width:8px;height:8px;border-radius:50%;background:var(--cyan);display:inline-block}
+.btn{border:0;border-radius:13px;padding:14px 18px;background:linear-gradient(110deg,#2e67e7,#14aeb0);color:#fff;font-weight:900;cursor:pointer;width:100%;font-size:14px;box-shadow:0 9px 20px #2e67e72a}.btn:disabled{opacity:.55;cursor:wait}.notice{padding:12px 14px;border-radius:12px;background:#eef4ff;color:#31548e;font-size:12px;margin-top:12px;display:none}.notice.error{display:block;background:#fff0f1;color:#b4314b}.notice.ok{display:block;background:#e9faf3;color:#087a58}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:13px}.toolbar>*{flex:1;min-width:160px}.toolbar button{flex:0 0 auto;width:auto}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px}table{width:100%;border-collapse:collapse;min-width:650px;background:#fff;font-size:12px}th,td{padding:12px 13px;border-bottom:1px solid #edf1f7;text-align:left}th{background:#f2f6fc;color:#5a6a84;font-size:10px;text-transform:uppercase;letter-spacing:.7px}td{color:#34445f}tr:last-child td{border-bottom:0}.tag{display:inline-block;padding:5px 8px;border-radius:99px;background:#e7faf3;color:#07805c;font-size:10px;font-weight:900}.tag.izin{background:#fff5df;color:#9b680d}.tag.sakit{background:#fff0f2;color:#b43a53}
+.loclist{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.locrow{padding:12px;border:1px solid var(--line);border-radius:13px;background:#fff}.locrow b{font-size:12px;display:block}.locrow span{font-size:11px;color:var(--muted)}.bar{height:6px;background:#edf1f7;border-radius:9px;margin-top:8px;overflow:hidden}.bar em{display:block;height:100%;background:linear-gradient(90deg,#3977f6,#35d4c2);border-radius:9px}
+.footer{text-align:center;color:#8290a7;font-size:11px;padding:16px}
+@media(max-width:700px){.wrap{padding:12px}.hero{padding:23px 19px;border-radius:22px}.stats{grid-template-columns:repeat(2,1fr);gap:9px}.stat{padding:13px}.stat strong{font-size:24px}.panel{padding:16px}.grid{grid-template-columns:1fr}.locations,.loclist{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:390px){.locations,.loclist{grid-template-columns:1fr}.hero h1{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">AREA RAYA KP. UTAN • OPERASIONAL</div>
+<h1>ABSENSI SO PAGI</h1>
+<p>Absensi perbantuan Stock Opname — khusus staf yang bertugas.</p>
+<div class="hero-meta"><span class="pill">📅 Senin, 14 Desember 2026</span><span class="pill">📍 9 Lokasi Penugasan</span><span class="pill">☁️ Supabase Cloud</span></div>
+</header>
+<section class="stats">
+<div class="stat"><small>Total Hadir</small><strong id="total">0</strong><span>Staf tercatat</span></div>
+<div class="stat"><small>Lokasi Terisi</small><strong id="filled">0/9</strong><span>Lokasi dengan absensi</span></div>
+<div class="stat"><small>Izin</small><strong id="izin">0</strong><span>Staf izin</span></div>
+<div class="stat"><small>Sakit</small><strong id="sakit">0</strong><span>Staf sakit</span></div>
+</section>
+<div class="tabs"><button class="tab active" data-tab="checkin">＋ Isi Absensi</button><button class="tab" data-tab="dashboard">▦ Dashboard & Rekap</button></div>
+<section id="checkin" class="panel">
+<h2>Form Absensi Staf</h2><p class="sub">Pastikan nama dan lokasi tugas sudah benar sebelum mengirim.</p>
+<form id="form">
+<div class="grid">
+<div class="field"><label for="staff">Nama lengkap staf *</label><input id="staff" required minlength="2" maxlength="100" placeholder="Masukkan nama lengkap" autocomplete="name"></div>
+<div class="field"><label for="code">NIK / ID staf (opsional)</label><input id="code" maxlength="40" placeholder="Masukkan nomor staf"></div>
+<div class="field"><label for="location">Lokasi perbantuan *</label><select id="location" required><option value="">Pilih lokasi tugas</option></select></div>
+<div class="field"><label for="status">Status kehadiran *</label><select id="status" required><option value="HADIR">Hadir</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option></select></div>
+<div class="field full"><label for="note">Catatan (opsional)</label><input id="note" maxlength="180" placeholder="Contoh: tiba di lokasi / keterangan izin"></div>
+<div class="field full"><button class="btn" id="submit" type="submit">KIRIM ABSENSI SEKARANG →</button></div>
+</div>
+</form>
+<div class="notice" id="notice" role="status"></div>
+</section>
+<section id="dashboard" class="panel" hidden>
+<h2>Dashboard Kehadiran</h2><p class="sub">Ringkasan absensi seluruh lokasi untuk tanggal 14 Desember 2026.</p>
+<div class="loclist" id="loclist"></div>
+<div style="height:18px"></div>
+<div class="toolbar"><input class="filter" id="search" placeholder="Cari nama staf..."><select class="filter" id="filterLoc"><option value="">Semua lokasi</option></select><select class="filter" id="filterStatus"><option value="">Semua status</option><option>HADIR</option><option>IZIN</option><option>SAKIT</option></select><button class="tab" id="refresh" type="button">↻ Refresh</button><button class="tab" id="csv" type="button">↓ Export CSV</button></div>
+<div class="tablewrap"><table><thead><tr><th>No</th><th>Nama staf</th><th>ID staf</th><th>Lokasi</th><th>Status</th><th>Waktu</th></tr></thead><tbody id="rows"><tr><td colspan="6">Memuat data...</td></tr></tbody></table></div>
+</section>
+<div class="footer">ABSENSI SO PAGI • RAYA KP. UTAN • Data tersimpan di Supabase</div>
+</div>
+<script>
+const SUPABASE_URL="https://veztafgppkxbcmcztqyq.supabase.co";
+const SUPABASE_KEY="sb_publishable_-CtUTykn1UsuazPDDJariQ_hsTrTnys";
+const EVENT_DATE="2026-12-14";
+const LOCATIONS=["MEKARWANGI","RAYA PASAR SETU","STTD","CIBUNTU","RAWA JULANG BARU","RAWA BANTENG","TELAJUNG 2","GMM","TELAJUNG KAWASAN"];
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let records=[];
+const $=id=>document.getElementById(id);
+function initLocations(){
+ LOCATIONS.forEach(name=>{$("location").add(new Option(name,name));$("filterLoc").add(new Option(name,name));});
+ $("loclist").innerHTML=LOCATIONS.map((name,i)=>'<div class="locrow"><b>'+name+'</b><span id="loccount'+i+'">0 staf tercatat</span><div class="bar"><em id="locbar'+i+'" style="width:0%"></em></div></div>').join("");
+}
+function message(text,type){const n=$("notice");n.textContent=text;n.className="notice "+type;}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function updateDashboard(){
+ const hadir=records.filter(x=>x.attendance_status==="HADIR").length;
+ $("total").textContent=hadir;$("izin").textContent=records.filter(x=>x.attendance_status==="IZIN").length;$("sakit").textContent=records.filter(x=>x.attendance_status==="SAKIT").length;
+ const filled=LOCATIONS.filter(loc=>records.some(x=>x.location===loc)).length;$("filled").textContent=filled+"/9";
+ LOCATIONS.forEach((loc,i)=>{const n=records.filter(x=>x.location===loc).length;$("loccount"+i).textContent=n+" staf tercatat";$("locbar"+i).style.width=(records.length?Math.min(100,n/Math.max(1,records.length)*100):0)+"%";});
+ renderRows();
+}
+function renderRows(){
+ const q=$("search").value.trim().toLowerCase(),loc=$("filterLoc").value,status=$("filterStatus").value;
+ const filtered=records.filter(x=>(!q||x.staff_name.toLowerCase().includes(q)||String(x.employee_code||"").toLowerCase().includes(q))&&(!loc||x.location===loc)&&(!status||x.attendance_status===status));
+ $("rows").innerHTML=filtered.length?filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.staff_name)+'</b></td><td>'+esc(x.employee_code||"—")+'</td><td>'+esc(x.location)+'</td><td><span class="tag '+x.attendance_status.toLowerCase()+'">'+x.attendance_status+'</span></td><td>'+new Date(x.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join(""):'<tr><td colspan="6">Belum ada data yang cocok.</td></tr>';
+}
+async function loadData(){
+ $("rows").innerHTML='<tr><td colspan="6">Memuat data dari Supabase...</td></tr>';
+ const {data,error}=await db.from("so_morning_attendance").select("id,event_date,staff_name,employee_code,location,attendance_status,note,checked_in_at").eq("event_date",EVENT_DATE).order("checked_in_at",{ascending:false});
+ if(error){$("rows").innerHTML='<tr><td colspan="6">Gagal memuat data: '+esc(error.message)+'</td></tr>';return;}
+ records=data||[];updateDashboard();
+}
+$("form").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("submit");btn.disabled=true;btn.textContent="MENYIMPAN ABSENSI...";
+ const payload={event_date:EVENT_DATE,staff_name:$("staff").value.trim(),employee_code:$("code").value.trim()||null,location:$("location").value,attendance_status:$("status").value,note:$("note").value.trim()||null};
+ try{
+  const {error}=await db.from("so_morning_attendance").insert(payload);
+  if(error){if(error.code==="23505")throw new Error("Nama staf ini sudah tercatat untuk tanggal 14 Desember 2026. Hubungi admin jika perlu koreksi.");throw error;}
+  message("Absensi berhasil disimpan. Terima kasih, "+payload.staff_name+"!","ok");$("form").reset();await loadData();
+ }catch(err){message("Absensi belum berhasil disimpan: "+err.message,"error");}
+ finally{btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";}
+});
+document.querySelectorAll(".tab[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));$("checkin").hidden=btn.dataset.tab!=="checkin";$("dashboard").hidden=btn.dataset.tab!=="dashboard";if(btn.dataset.tab==="dashboard")loadData();}));
+["search","filterLoc","filterStatus"].forEach(id=>$(id).addEventListener("input",renderRows));
+$("refresh").addEventListener("click",loadData);
+$("csv").addEventListener("click",()=>{const data=[["Nama staf","ID staf","Lokasi","Status","Tanggal","Waktu"],...records.map(x=>[x.staff_name,x.employee_code||"",x.location,x.attendance_status,x.event_date,new Date(x.checked_in_at).toLocaleString("id-ID")])];const csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="absensi-so-pagi-raya-kp-utan-14-12-2026.csv";a.click();URL.revokeObjectURL(a.href);});
+initLocations();loadData();
+</script>
+</body>
+</html>
