@@ -84,8 +84,8 @@ function updateDashboard(){
 }
 function renderRows(){
  const q=$("search").value.trim().toLowerCase(),loc=$("filterLoc").value,status=$("filterStatus").value;
- const filtered=records.filter(x=>(!q||x.staff_name.toLowerCase().includes(q).includes(q))&&(!loc||x.location===loc)&&(!status||x.attendance_status===status));
- $("rows").innerHTML=filtered.length?filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.staff_name)+'</b></td><td>'+esc(x.employee_code||"—")+'</td><td>'+esc(x.location)+'</td><td><span class="tag '+x.attendance_status.toLowerCase()+'">'+x.attendance_status+'</span></td><td>'+new Date(x.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join(""):'<tr><td colspan="5">Belum ada data yang cocok.</td></tr>';
+ const filtered=records.filter(x=>(!q||x.staff_name.toLowerCase().includes(q))&&(!loc||x.location===loc)&&(!status||x.attendance_status===status));
+ $("rows").innerHTML=filtered.length?filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.staff_name)+'</b></td><td>'+esc(x.location)+'</td><td><span class="tag '+x.attendance_status.toLowerCase()+'">'+x.attendance_status+'</span></td><td>'+new Date(x.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join(""):'<tr><td colspan="5">Belum ada data yang cocok.</td></tr>';
 }
 async function loadData(){
  $("rows").innerHTML='<tr><td colspan="5">Memuat data dari Supabase...</td></tr>';
