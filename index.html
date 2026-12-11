@@ -547,7 +547,7 @@ if(data)populateForm(data.raw_payload||{});else clearReportForm();
 await loadStoreTargets(code,date);
 updatePsmTargetEditability();
 updateFocusTargetEditability();
-if(data){markAsUnsaved();setStatus(`Laporan ${code} ${shift} berhasil dimuat. Klik Simpan untuk membuka tombol WhatsApp dan Rekap.`)}
+if(data){isSavedToCloud=true;updateButtonLockState();setStatus(`Laporan ${code} ${shift} dan target tetap toko berhasil dimuat.`)}
 else setStatus(`Belum ada laporan ${shift}. Target tetap untuk ${code} berhasil dimuat.`);
 }catch(error){setStatus("Gagal memuat data toko/laporan: "+error.message);console.error(error)}
 }
