@@ -28,36 +28,36 @@
 <header class="hero">
 <div class="eyebrow">AREA RAYA KP. UTAN • OPERASIONAL</div>
 <h1>ABSENSI SO PAGI</h1>
-<p>Absensi perbantuan Stock Opname — khusus staf yang bertugas.</p>
+<p>Pencatatan kehadiran per toko untuk kegiatan perbantuan Stock Opname.</p>
 <div class="hero-meta"><span class="pill">📅 Senin, 14 Desember 2026</span><span class="pill">📍 9 Lokasi Penugasan</span><span class="pill">☁️ Supabase Cloud</span></div>
 </header>
 <section class="stats">
-<div class="stat"><small>Total Hadir</small><strong id="total">0</strong><span>Staf tercatat</span></div>
-<div class="stat"><small>Lokasi Terisi</small><strong id="filled">0/9</strong><span>Lokasi dengan absensi</span></div>
-<div class="stat"><small>Izin</small><strong id="izin">0</strong><span>Staf izin</span></div>
-<div class="stat"><small>Sakit</small><strong id="sakit">0</strong><span>Staf sakit</span></div>
+<div class="stat"><small>Toko Hadir</small><strong id="total">0</strong><span>Lokasi berstatus hadir</span></div>
+<div class="stat"><small>Sudah Mengisi</small><strong id="filled">0/9</strong><span>Lokasi dengan absensi</span></div>
+<div class="stat"><small>Tidak Hadir</small><strong id="izin">0</strong><span>Lokasi tidak hadir</span></div>
+<div class="stat"><small>Belum Mengisi</small><strong id="sakit">9</strong><span>Lokasi belum tercatat</span></div>
 </section>
 <div class="tabs"><button class="tab active" data-tab="checkin">＋ Isi Absensi</button><button class="tab" data-tab="dashboard">▦ Dashboard & Rekap</button></div>
 <section id="checkin" class="panel">
-<h2>Form Absensi Staf</h2><p class="sub">Pastikan nama dan lokasi tugas sudah benar sebelum mengirim.</p>
+<h2>Form Absensi Toko</h2><p class="sub">Pilih nama toko dan tentukan status kehadiran. Satu pengisian untuk setiap toko.</p>
 <form id="form">
 <div class="grid">
-<div class="field"><label for="staff">Nama lengkap staf *</label><input id="staff" required minlength="2" maxlength="100" placeholder="Masukkan nama lengkap" autocomplete="name"></div>
-
-<div class="field"><label for="location">Lokasi perbantuan *</label><select id="location" required><option value="">Pilih lokasi tugas</option></select></div>
-<div class="field"><label for="status">Status kehadiran *</label><select id="status" required><option value="HADIR">Hadir</option><option value="IZIN">Izin</option><option value="SAKIT">Sakit</option></select></div>
-<div class="field full"><label for="note">Catatan (opsional)</label><input id="note" maxlength="180" placeholder="Contoh: tiba di lokasi / keterangan izin"></div>
+<div class="field full"><label for="location">Nama toko *</label><select id="location" required><option value="">Pilih nama toko</option></select></div>
+<div class="field full"><label for="status">Status kehadiran toko *</label><select id="status" required><option value="HADIR">HADIR</option><option value="TIDAK HADIR">TIDAK HADIR</option></select></div>
+<div class="field"><label for="staffCount">Jumlah staf hadir (boleh menyusul)</label><input id="staffCount" type="number" min="0" step="1" placeholder="Contoh: 4"></div>
+<div class="field"><label for="staffNames">Nama staf yang hadir (boleh menyusul)</label><input id="staffNames" maxlength="500" placeholder="Nama staf, pisahkan dengan koma"></div>
+<div class="field full" id="reasonWrap" hidden><label for="note">Alasan tidak hadir *</label><textarea id="note" maxlength="300" rows="3" placeholder="Wajib isi alasan jika toko tidak hadir"></textarea></div>
 <div class="field full"><button class="btn" id="submit" type="submit">KIRIM ABSENSI SEKARANG →</button></div>
 </div>
 </form>
 <div class="notice" id="notice" role="status"></div>
 </section>
 <section id="dashboard" class="panel" hidden>
-<h2>Dashboard Kehadiran</h2><p class="sub">Ringkasan absensi seluruh lokasi untuk tanggal 14 Desember 2026.</p>
+<h2>Dashboard Kehadiran Toko</h2><p class="sub">Status seluruh 9 toko untuk tanggal 14 Desember 2026.</p>
 <div class="loclist" id="loclist"></div>
 <div style="height:18px"></div>
-<div class="toolbar"><input class="filter" id="search" placeholder="Cari nama staf..."><select class="filter" id="filterLoc"><option value="">Semua lokasi</option></select><select class="filter" id="filterStatus"><option value="">Semua status</option><option>HADIR</option><option>IZIN</option><option>SAKIT</option></select><button class="tab" id="refresh" type="button">↻ Refresh</button><button class="tab" id="csv" type="button">↓ Export CSV</button></div>
-<div class="tablewrap"><table><thead><tr><th>No</th><th>Nama staf</th><th>Lokasi</th><th>Status</th><th>Waktu</th></tr></thead><tbody id="rows"><tr><td colspan="5">Memuat data...</td></tr></tbody></table></div>
+<div class="toolbar"><input class="filter" id="search" placeholder="Cari toko atau nama staf..."><select class="filter" id="filterLoc"><option value="">Semua toko</option></select><select class="filter" id="filterStatus"><option value="">Semua status</option><option>HADIR</option><option>TIDAK HADIR</option></select><button class="tab" id="refresh" type="button">↻ Refresh</button><button class="tab" id="csv" type="button">↓ Export CSV</button></div>
+<div class="tablewrap"><table><thead><tr><th>No</th><th>Nama toko</th><th>Status</th><th>Jumlah staf</th><th>Nama staf</th><th>Alasan / catatan</th><th>Waktu</th></tr></thead><tbody id="rows"><tr><td colspan="5">Memuat data...</td></tr></tbody></table></div>
 </section>
 <div class="footer">ABSENSI SO PAGI • RAYA KP. UTAN • Data tersimpan di Supabase</div>
 </div>
@@ -77,36 +77,39 @@ function message(text,type){const n=$("notice");n.textContent=text;n.className="
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function updateDashboard(){
  const hadir=records.filter(x=>x.attendance_status==="HADIR").length;
- $("total").textContent=hadir;$("izin").textContent=records.filter(x=>x.attendance_status==="IZIN").length;$("sakit").textContent=records.filter(x=>x.attendance_status==="SAKIT").length;
- const filled=LOCATIONS.filter(loc=>records.some(x=>x.location===loc)).length;$("filled").textContent=filled+"/9";
- LOCATIONS.forEach((loc,i)=>{const n=records.filter(x=>x.location===loc).length;$("loccount"+i).textContent=n+" staf tercatat";$("locbar"+i).style.width=(records.length?Math.min(100,n/Math.max(1,records.length)*100):0)+"%";});
+ const tidak=records.filter(x=>x.attendance_status==="TIDAK HADIR").length;
+ const filled=LOCATIONS.filter(loc=>records.some(x=>x.location===loc)).length;
+ $("total").textContent=hadir;$("izin").textContent=tidak;$("sakit").textContent=9-filled;$("filled").textContent=filled+"/9";
+ LOCATIONS.forEach((loc,i)=>{const rec=records.find(x=>x.location===loc);$("loccount"+i).textContent=rec?(rec.attendance_status==="HADIR"?"HADIR":"TIDAK HADIR"):"Belum mengisi";$("locbar"+i).style.width=rec?"100%":"0%";});
  renderRows();
 }
 function renderRows(){
  const q=$("search").value.trim().toLowerCase(),loc=$("filterLoc").value,status=$("filterStatus").value;
- const filtered=records.filter(x=>(!q||x.staff_name.toLowerCase().includes(q))&&(!loc||x.location===loc)&&(!status||x.attendance_status===status));
- $("rows").innerHTML=filtered.length?filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.staff_name)+'</b></td><td>'+esc(x.location)+'</td><td><span class="tag '+x.attendance_status.toLowerCase()+'">'+x.attendance_status+'</span></td><td>'+new Date(x.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join(""):'<tr><td colspan="5">Belum ada data yang cocok.</td></tr>';
+ const filtered=records.filter(x=>(!q||[x.location,x.staff_names,x.note].join(" ").toLowerCase().includes(q))&&(!loc||x.location===loc)&&(!status||x.attendance_status===status));
+ $("rows").innerHTML=filtered.length?filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.location)+'</b></td><td><span class="tag '+(x.attendance_status==="TIDAK HADIR"?"sakit":"")+'">'+esc(x.attendance_status)+'</span></td><td>'+(x.staff_count??"-")+'</td><td>'+esc(x.staff_names||"-")+'</td><td>'+esc(x.note||"-")+'</td><td>'+new Date(x.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join(""):'<tr><td colspan="7">Belum ada data yang cocok.</td></tr>';
 }
 async function loadData(){
  $("rows").innerHTML='<tr><td colspan="5">Memuat data dari Supabase...</td></tr>';
- const {data,error}=await db.from("so_morning_attendance").select("id,event_date,staff_name,location,attendance_status,note,checked_in_at").eq("event_date",EVENT_DATE).order("checked_in_at",{ascending:false});
+ const {data,error}=await db.from("so_morning_attendance").select("id,event_date,location,attendance_status,staff_names,staff_count,note,checked_in_at").eq("event_date",EVENT_DATE).order("checked_in_at",{ascending:false});
  if(error){$("rows").innerHTML='<tr><td colspan="5">Gagal memuat data: '+esc(error.message)+'</td></tr>';return;}
  records=data||[];updateDashboard();
 }
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("submit");btn.disabled=true;btn.textContent="MENYIMPAN ABSENSI...";
- const payload={event_date:EVENT_DATE,staff_name:$("staff").value.trim(),location:$("location").value,attendance_status:$("status").value,note:$("note").value.trim()||null};
+ const payload={event_date:EVENT_DATE,staff_name:null,location:$("location").value,attendance_status:$("status").value,staff_count:$("staffCount").value===""?null:Number($("staffCount").value),staff_names:$("staffNames").value.trim()||null,note:$("note").value.trim()||null};
+ if(payload.attendance_status==="TIDAK HADIR"&&(!payload.note||payload.note.length<3)){message("Alasan wajib diisi jika toko memilih TIDAK HADIR.","error");btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";return;}
  try{
-  const {error}=await db.from("so_morning_attendance").insert(payload);
-  if(error){if(error.code==="23505")throw new Error("Nama staf ini sudah tercatat untuk tanggal 14 Desember 2026. Hubungi admin jika perlu koreksi.");throw error;}
-  message("Absensi berhasil disimpan. Terima kasih, "+payload.staff_name+"!","ok");$("form").reset();await loadData();
+  const {error}=await db.from("so_morning_attendance").upsert(payload,{onConflict:"event_date,location"});
+  if(error)throw error;
+  message("Absensi toko "+payload.location+" berhasil disimpan.","ok");$("form").reset();$("reasonWrap").hidden=true;await loadData();
  }catch(err){message("Absensi belum berhasil disimpan: "+err.message,"error");}
  finally{btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";}
 });
 document.querySelectorAll(".tab[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));$("checkin").hidden=btn.dataset.tab!=="checkin";$("dashboard").hidden=btn.dataset.tab!=="dashboard";if(btn.dataset.tab==="dashboard")loadData();}));
 ["search","filterLoc","filterStatus"].forEach(id=>$(id).addEventListener("input",renderRows));
 $("refresh").addEventListener("click",loadData);
-$("csv").addEventListener("click",()=>{const data=[["Nama staf","Lokasi","Status","Tanggal","Waktu"],...records.map(x=>[x.staff_name,x.location,x.attendance_status,x.event_date,new Date(x.checked_in_at).toLocaleString("id-ID")])];const csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="absensi-so-pagi-raya-kp-utan-14-12-2026.csv";a.click();URL.revokeObjectURL(a.href);});
+$("csv").addEventListener("click",()=>{const data=[["Nama toko","Status","Jumlah staf","Nama staf","Alasan","Tanggal","Waktu"],...records.map(x=>[x.location,x.attendance_status,x.staff_count,x.staff_names,x.note,x.event_date,new Date(x.checked_in_at).toLocaleString("id-ID")])];const csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="absensi-so-pagi-raya-kp-utan-14-12-2026.csv";a.click();URL.revokeObjectURL(a.href);});
+$("status").addEventListener("change",()=>{const absent=$("status").value==="TIDAK HADIR";$("reasonWrap").hidden=!absent;$("note").required=absent;});
 initLocations();loadData();
 </script>
 </body>
