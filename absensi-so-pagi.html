@@ -89,7 +89,7 @@ function renderRows(){
  $("rows").innerHTML=filtered.length?filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.location)+'</b></td><td><span class="tag '+(x.attendance_status==="TIDAK HADIR"?"sakit":"")+'">'+esc(x.attendance_status)+'</span></td><td>'+(x.staff_count??"-")+'</td><td>'+esc(x.staff_names||"-")+'</td><td>'+esc(x.note||"-")+'</td><td>'+new Date(x.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join(""):'<tr><td colspan="7">Belum ada data yang cocok.</td></tr>';
 }
 async function loadData(){
- $("rows").innerHTML='<tr><td colspan="5">Memuat data dari Supabase...</td></tr>';
+ $("rows").innerHTML='<tr><td colspan="7">Memuat data dari Supabase...</td></tr>';
  const {data,error}=await db.from("so_morning_attendance").select("id,event_date,location,attendance_status,staff_names,staff_count,note,checked_in_at").eq("event_date",EVENT_DATE).order("checked_in_at",{ascending:false});
  if(error){$("rows").innerHTML='<tr><td colspan="5">Gagal memuat data: '+esc(error.message)+'</td></tr>';return;}
  records=data||[];updateDashboard();
@@ -101,7 +101,7 @@ $("form").addEventListener("submit",async e=>{
  try{
   const {error}=await db.from("so_morning_attendance").upsert(payload,{onConflict:"event_date,location"});
   if(error)throw error;
-  message("Absensi toko "+payload.location+" berhasil disimpan.","ok");$("form").reset();$("reasonWrap").hidden=true;await loadData();
+  message("Absensi toko "+payload.location+" berhasil disimpan.","ok");$("form").reset();$("reasonWrap").hidden=true;$("note").required=false;await loadData();
  }catch(err){message("Absensi belum berhasil disimpan: "+err.message,"error");}
  finally{btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";}
 });
