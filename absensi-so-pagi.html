@@ -134,14 +134,9 @@ $("shareWa").addEventListener("click",()=>{
  const lines=["*REKAP ABSENSI SO PAGI*","RAYA KP. UTAN • OPERASIONAL","Tanggal: 14 Desember 2026","","*RINGKASAN*","Hadir: "+hadir+" toko","Tidak hadir: "+tidak+" toko","Belum mengisi: "+belum+" toko","","*DETAIL PER TOKO*"];
  LOCATIONS.forEach((loc,i)=>{
   const rec=records.find(x=>x.location===loc);
-  if(!rec){lines.push((i+1)+". "+loc+" — BELUM MENGISI");return;}
-  lines.push((i+1)+". "+loc+" — "+rec.attendance_status);
-  if(rec.attendance_status==="HADIR"){
-   lines.push("   Personil: "+(rec.staff_names||"Belum dicantumkan"));
-   lines.push("   Ketepatan: "+(rec.arrival_status||"-"));
-  }else lines.push("   Alasan: "+(rec.note||"-"));
+  const status=rec?rec.attendance_status:"BELUM MENGISI";
+  lines.push((i+1)+". "+loc+" — "+status);
  });
- lines.push("","Rekap dibuat otomatis dari aplikasi Absensi SO Pagi.");
  window.open("https://wa.me/?text="+encodeURIComponent(lines.join("\n")),"_blank");
 });
 $("csv").addEventListener("click",()=>{const data=[["Nama toko","Status","Ketepatan waktu","Jumlah staf","Nama staf","Alasan","Latitude","Longitude","Akurasi GPS (m)","Tanggal","Waktu"],...records.map(x=>[x.location,x.attendance_status,x.arrival_status,x.staff_count,x.staff_names,x.note,x.gps_latitude,x.gps_longitude,x.gps_accuracy_m,x.event_date,new Date(x.checked_in_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})])];const csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="absensi-so-pagi-raya-kp-utan-14-12-2026.csv";a.click();URL.revokeObjectURL(a.href);});
