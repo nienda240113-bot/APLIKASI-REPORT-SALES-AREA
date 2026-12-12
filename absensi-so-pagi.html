@@ -111,17 +111,39 @@ function buildWhatsAppReport(){
  const hadir=records.filter(x=>x.attendance_status==="HADIR").length;
  const tidak=records.filter(x=>x.attendance_status==="TIDAK HADIR").length;
  const belum=LOCATIONS.filter(loc=>!records.some(x=>x.location===loc)).length;
- const lines=["*REKAP ABSENSI SO PAGI*","RAYA KP. UTAN • OPERASIONAL","Tanggal: 14 Desember 2026","","*RINGKASAN*","Hadir: "+hadir+" toko","Tidak hadir: "+tidak+" toko","Belum mengisi: "+belum+" toko","","*DETAIL PER TOKO*"];
+ const tanggal=new Date(EVENT_DATE+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+ const lines=[
+  "📋 *LAPORAN ABSENSI SO PAGI*",
+  "*RAYA KP. UTAN • OPERASIONAL*",
+  "📅 "+tanggal,
+  "━━━━━━━━━━━━━━━━━━",
+  "*📊 RINGKASAN KEHADIRAN*",
+  "🟢 Hadir           : *"+hadir+" toko*",
+  "🔴 Tidak hadir     : *"+tidak+" toko*",
+  "⚪ Belum mengisi   : *"+belum+" toko*",
+  "📌 Total lokasi    : *"+LOCATIONS.length+" toko*",
+  "━━━━━━━━━━━━━━━━━━",
+  "*📝 DETAIL ABSENSI PER TOKO*"
+ ];
  LOCATIONS.forEach((loc,i)=>{
   const rec=records.find(x=>x.location===loc);
-  if(!rec){lines.push((i+1)+". "+loc+" — BELUM MENGISI");return;}
-  const waktu=rec.checked_in_at?new Date(rec.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"}):"-";
-  lines.push((i+1)+". "+loc+" — "+rec.attendance_status+(rec.arrival_status?" ("+rec.arrival_status+")":""));
-  if(rec.staff_names)lines.push("   Personil: "+rec.staff_names);
-  if(rec.note)lines.push("   Alasan: "+rec.note);
-  lines.push("   Waktu: "+waktu);
+  lines.push("");
+  if(!rec){
+   lines.push("*"+(i+1)+". "+loc+"*");
+   lines.push("⚪ Status: BELUM MENGISI");
+   return;
+  }
+  const isHadir=rec.attendance_status==="HADIR";
+  const icon=isHadir?"🟢":"🔴";
+  const waktu=rec.checked_in_at?new Date(rec.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"})+" WIB":"-";
+  lines.push("*"+(i+1)+". "+loc+"*");
+  lines.push(icon+" Status: *"+rec.attendance_status+"*"+(rec.arrival_status?" • "+rec.arrival_status:""));
+  if(rec.staff_names)lines.push("👥 Personil: "+rec.staff_names);
+  if(rec.note)lines.push("🗒️ Alasan: "+rec.note);
+  lines.push("🕒 Waktu input: "+waktu);
  });
- return lines.join("\\n");
+ lines.push("","━━━━━━━━━━━━━━━━━━","*Laporan dibuat otomatis oleh Aplikasi Absensi SO Pagi.*");
+ return lines.join("\n");
 }
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("submit");const waPreview=window.open("about:blank","_blank");btn.disabled=true;btn.textContent="MENYIMPAN ABSENSI...";
