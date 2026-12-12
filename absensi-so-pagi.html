@@ -62,8 +62,8 @@
 <div class="footer">ABSENSI SO PAGI • RAYA KP. UTAN • Data tersimpan di Supabase</div>
 </div>
 <script>
-const SUPABASE_URL="https://veztafgppkxbcmcztqyq.supabase.co";
-const SUPABASE_KEY="sb_publishable_-CtUTykn1UsuazPDDJariQ_hsTrTnys";
+const SUPABASE_URL="https://dyeuvsacckvqlgumxhsz.supabase.co";
+const SUPABASE_KEY="sb_publishable_LmU3SKvtw_R1elZRR70rCw_psnqR5Pl";
 const EVENT_DATE="2026-12-14";
 const LOCATIONS=["MEKARWANGI","RAYA PASAR SETU","STTD","CIBUNTU","RAWA JULANG BARU","RAWA BANTENG","TELAJUNG 2","GMM","TELAJUNG KAWASAN"];
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -96,7 +96,7 @@ async function loadData(){
 }
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("submit");btn.disabled=true;btn.textContent="MENYIMPAN ABSENSI...";
- const payload={event_date:EVENT_DATE,staff_name:null,location:$("location").value,attendance_status:$("status").value,staff_count:$("staffCount").value===""?null:Number($("staffCount").value),staff_names:$("staffNames").value.trim()||null,note:$("note").value.trim()||null};
+ const payload={event_date:EVENT_DATE,location:$("location").value,attendance_status:$("status").value,staff_count:$("staffCount").value===""?null:Number($("staffCount").value),staff_names:$("staffNames").value.trim()||null,note:$("note").value.trim()||null};
  if(payload.attendance_status==="TIDAK HADIR"&&(!payload.note||payload.note.length<3)){message("Alasan wajib diisi jika toko memilih TIDAK HADIR.","error");btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";return;}
  try{
   const {error}=await db.from("so_morning_attendance").upsert(payload,{onConflict:"event_date,location"});
