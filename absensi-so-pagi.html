@@ -57,7 +57,7 @@ button:not(:disabled){-webkit-tap-highlight-color:transparent}button:not(:disabl
 <h2>Dashboard Kehadiran Toko</h2><p class="sub">Status seluruh 9 toko untuk tanggal 14 Desember 2026.</p>
 <div class="loclist" id="loclist"></div>
 <div style="height:18px"></div>
-<div class="toolbar"><input class="filter" id="search" placeholder="Cari toko atau nama staf..."><select class="filter" id="filterLoc"><option value="">Semua toko</option></select><select class="filter" id="filterStatus"><option value="">Semua status</option><option>HADIR</option><option>TIDAK HADIR</option></select><button class="tab" id="refresh" type="button">↻ Refresh</button><button class="tab" id="csv" type="button">↓ Export CSV</button></div>
+<div class="toolbar"><input class="filter" id="search" placeholder="Cari toko atau nama staf..."><select class="filter" id="filterLoc"><option value="">Semua toko</option></select><select class="filter" id="filterStatus"><option value="">Semua status</option><option>HADIR</option><option>TIDAK HADIR</option></select><button class="tab" id="refresh" type="button">↻ Refresh</button><button class="tab" id="csv" type="button">↓ Export CSV</button><button class="tab" id="shareWa" type="button">▣ Kirim Rekap WhatsApp</button></div>
 <div class="tablewrap"><table><thead><tr><th>No</th><th>Nama toko</th><th>Status</th><th>Jumlah staf</th><th>Nama staf</th><th>Alasan / catatan</th><th>Ketepatan waktu</th><th>GPS / Akurasi</th><th>Waktu server</th><th>Aksi</th></tr></thead><tbody id="rows"><tr><td colspan="10">Memuat data...</td></tr></tbody></table></div>
 </section>
 <div class="footer">ABSENSI SO PAGI • RAYA KP. UTAN • Data tersimpan di Supabase</div>
@@ -126,6 +126,23 @@ $("rows").addEventListener("click",async e=>{
   if(!response.ok||!result.ok)throw new Error(result.message||"Penghapusan ditolak.");
   message(result.message||"Data berhasil dihapus.","ok");await loadData();
  }catch(err){message("Data belum terhapus: "+err.message,"error");btn.disabled=false;btn.textContent="Hapus";}
+});
+$("shareWa").addEventListener("click",()=>{
+ const hadir=records.filter(x=>x.attendance_status==="HADIR").length;
+ const tidak=records.filter(x=>x.attendance_status==="TIDAK HADIR").length;
+ const belum=LOCATIONS.filter(loc=>!records.some(x=>x.location===loc)).length;
+ const lines=["*REKAP ABSENSI SO PAGI*","RAYA KP. UTAN • OPERASIONAL","Tanggal: 14 Desember 2026","","*RINGKASAN*","Hadir: "+hadir+" toko","Tidak hadir: "+tidak+" toko","Belum mengisi: "+belum+" toko","","*DETAIL PER TOKO*"];
+ LOCATIONS.forEach((loc,i)=>{
+  const rec=records.find(x=>x.location===loc);
+  if(!rec){lines.push((i+1)+". "+loc+" — BELUM MENGISI");return;}
+  lines.push((i+1)+". "+loc+" — "+rec.attendance_status);
+  if(rec.attendance_status==="HADIR"){
+   lines.push("   Personil: "+(rec.staff_names||"Belum dicantumkan"));
+   lines.push("   Ketepatan: "+(rec.arrival_status||"-"));
+  }else lines.push("   Alasan: "+(rec.note||"-"));
+ });
+ lines.push("","Rekap dibuat otomatis dari aplikasi Absensi SO Pagi.");
+ window.open("https://wa.me/?text="+encodeURIComponent(lines.join("\n")),"_blank");
 });
 $("csv").addEventListener("click",()=>{const data=[["Nama toko","Status","Ketepatan waktu","Jumlah staf","Nama staf","Alasan","Latitude","Longitude","Akurasi GPS (m)","Tanggal","Waktu"],...records.map(x=>[x.location,x.attendance_status,x.arrival_status,x.staff_count,x.staff_names,x.note,x.gps_latitude,x.gps_longitude,x.gps_accuracy_m,x.event_date,new Date(x.checked_in_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})])];const csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="absensi-so-pagi-raya-kp-utan-14-12-2026.csv";a.click();URL.revokeObjectURL(a.href);});
 $("status").addEventListener("change",()=>{const absent=$("status").value==="TIDAK HADIR";$("reasonWrap").hidden=!absent;$("note").required=absent;$("gpsWrap").hidden=absent;});
