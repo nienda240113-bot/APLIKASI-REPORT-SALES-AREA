@@ -118,7 +118,7 @@ $("rows").addEventListener("click",async e=>{
  const recordId=btn.dataset.id,location=btn.dataset.location;
  const pin=window.prompt("Masukkan PIN koordinator 8 digit untuk menghapus absensi "+location+":");
  if(pin===null)return;
- if(!/^\\d{8}$/.test(pin)){message("PIN harus terdiri dari 8 angka.","error");return;}
+ if(!/^\d{8}$/.test(pin)){message("PIN harus terdiri dari 8 angka.","error");return;}
  if(!window.confirm("Yakin ingin menghapus data absensi toko "+location+"? Data yang dihapus tidak dapat dipulihkan."))return;
  btn.disabled=true;btn.textContent="Menghapus...";
  try{
