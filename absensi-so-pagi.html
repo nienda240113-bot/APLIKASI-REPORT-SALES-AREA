@@ -45,8 +45,7 @@
 <div class="grid">
 <div class="field full"><label for="location">Toko perbantuan *</label><select id="location" required><option value="">Pilih toko perbantuan</option></select></div>
 <div class="field full"><label for="status">Status kehadiran toko *</label><select id="status" required><option value="HADIR">HADIR</option><option value="TIDAK HADIR">TIDAK HADIR</option></select></div>
-<div class="field"><label for="staffCount">Jumlah staf hadir (boleh menyusul)</label><input id="staffCount" type="number" min="0" step="1" placeholder="Contoh: 4"></div>
-<div class="field"><label for="staffNames">Nama staf yang hadir (boleh menyusul)</label><input id="staffNames" maxlength="500" placeholder="Nama staf, pisahkan dengan koma"></div>
+<div class="field"><label for="staffNames">NAMA PERSONIL PERBATUAN</label><input id="staffNames" maxlength="500" placeholder="Nama staf, pisahkan dengan koma"></div>
 <div class="field full" id="reasonWrap" hidden><label for="note">Alasan tidak hadir *</label><textarea id="note" maxlength="300" rows="3" placeholder="Wajib isi alasan jika toko tidak hadir"></textarea></div>
 <div class="field full" id="gpsWrap"><label>Verifikasi lokasi GPS *</label><div class="gpsbox"><button class="gpsbtn" id="getGps" type="button">⌖ AMBIL LOKASI GPS</button><div class="gpsmeta" id="gpsInfo">Untuk absensi HADIR, aktifkan GPS dan izinkan akses lokasi.</div></div></div>
 <div class="field full"><button class="btn" id="submit" type="submit">KIRIM ABSENSI SEKARANG →</button></div>
@@ -100,7 +99,7 @@ async function loadData(){
 }
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("submit");btn.disabled=true;btn.textContent="MENYIMPAN ABSENSI...";
- const payload={event_date:EVENT_DATE,location:$("location").value,attendance_status:$("status").value,gps_latitude:gpsPosition?.latitude??null,gps_longitude:gpsPosition?.longitude??null,gps_accuracy_m:gpsPosition?.accuracy??null,gps_captured_at:gpsPosition?new Date().toISOString():null,staff_count:$("staffCount").value===""?null:Number($("staffCount").value),staff_names:$("staffNames").value.trim()||null,note:$("note").value.trim()||null};
+ const payload={event_date:EVENT_DATE,location:$("location").value,attendance_status:$("status").value,gps_latitude:gpsPosition?.latitude??null,gps_longitude:gpsPosition?.longitude??null,gps_accuracy_m:gpsPosition?.accuracy??null,gps_captured_at:gpsPosition?new Date().toISOString():null,staff_count:null,staff_names:$("staffNames").value.trim()||null,note:$("note").value.trim()||null};
  if(payload.attendance_status==="HADIR"&&!gpsPosition){message("Ambil lokasi GPS terlebih dahulu sebelum mengirim absensi HADIR.","error");btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";return;}
  if(payload.attendance_status==="TIDAK HADIR"&&(!payload.note||payload.note.length<3)){message("Alasan wajib diisi jika toko memilih TIDAK HADIR.","error");btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";return;}
  try{
