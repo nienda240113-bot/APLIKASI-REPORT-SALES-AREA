@@ -107,16 +107,34 @@ async function loadData(){
  if(error){$("rows").innerHTML='<tr><td colspan="10">Gagal memuat data: '+esc(error.message)+'</td></tr>';return;}
  records=data||[];updateDashboard();
 }
+function buildWhatsAppReport(){
+ const hadir=records.filter(x=>x.attendance_status==="HADIR").length;
+ const tidak=records.filter(x=>x.attendance_status==="TIDAK HADIR").length;
+ const belum=LOCATIONS.filter(loc=>!records.some(x=>x.location===loc)).length;
+ const lines=["*REKAP ABSENSI SO PAGI*","RAYA KP. UTAN • OPERASIONAL","Tanggal: 14 Desember 2026","","*RINGKASAN*","Hadir: "+hadir+" toko","Tidak hadir: "+tidak+" toko","Belum mengisi: "+belum+" toko","","*DETAIL PER TOKO*"];
+ LOCATIONS.forEach((loc,i)=>{
+  const rec=records.find(x=>x.location===loc);
+  if(!rec){lines.push((i+1)+". "+loc+" — BELUM MENGISI");return;}
+  const waktu=rec.checked_in_at?new Date(rec.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"}):"-";
+  lines.push((i+1)+". "+loc+" — "+rec.attendance_status+(rec.arrival_status?" ("+rec.arrival_status+")":""));
+  if(rec.staff_names)lines.push("   Personil: "+rec.staff_names);
+  if(rec.note)lines.push("   Alasan: "+rec.note);
+  lines.push("   Waktu: "+waktu);
+ });
+ return lines.join("\\n");
+}
 $("form").addEventListener("submit",async e=>{
- e.preventDefault();const btn=$("submit");btn.disabled=true;btn.textContent="MENYIMPAN ABSENSI...";
+ e.preventDefault();const btn=$("submit");const waPreview=window.open("about:blank","_blank");btn.disabled=true;btn.textContent="MENYIMPAN ABSENSI...";
  const payload={event_date:EVENT_DATE,location:$("location").value,attendance_status:$("status").value,gps_latitude:gpsPosition?.latitude??null,gps_longitude:gpsPosition?.longitude??null,gps_accuracy_m:gpsPosition?.accuracy??null,gps_captured_at:gpsPosition?new Date().toISOString():null,staff_count:null,staff_names:$("staffNames").value.trim()||null,note:$("note").value.trim()||null};
- if(payload.attendance_status==="HADIR"&&!gpsPosition){message("Ambil lokasi GPS terlebih dahulu sebelum mengirim absensi HADIR.","error");btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";return;}
- if(payload.attendance_status==="TIDAK HADIR"&&(!payload.note||payload.note.length<3)){message("Alasan wajib diisi jika toko memilih TIDAK HADIR.","error");btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";return;}
+ if(payload.attendance_status==="HADIR"&&!gpsPosition){if(waPreview)waPreview.close();message("Ambil lokasi GPS terlebih dahulu sebelum mengirim absensi HADIR.","error");btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";return;}
+ if(payload.attendance_status==="TIDAK HADIR"&&(!payload.note||payload.note.length<3)){if(waPreview)waPreview.close();message("Alasan wajib diisi jika toko memilih TIDAK HADIR.","error");btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";return;}
  try{
   const {error}=await db.from("so_morning_attendance").upsert(payload,{onConflict:"event_date,location"});
   if(error)throw error;
-  message("Absensi toko "+payload.location+" berhasil disimpan.","ok");$("form").reset();gpsPosition=null;$("gpsInfo").textContent="Untuk absensi HADIR, aktifkan GPS dan izinkan akses lokasi.";$("reasonWrap").hidden=true;$("note").required=false;$("gpsWrap").hidden=false;await loadData();
- }catch(err){message("Absensi belum berhasil disimpan: "+err.message,"error");}
+  message("Absensi toko "+payload.location+" berhasil disimpan. Membuka pratinjau WhatsApp...","ok");$("form").reset();gpsPosition=null;$("gpsInfo").textContent="Untuk absensi HADIR, aktifkan GPS dan izinkan akses lokasi."; $("reasonWrap").hidden=true;$("note").required=false;$("gpsWrap").hidden=false;await loadData();
+  const waUrl="https://wa.me/?text="+encodeURIComponent(buildWhatsAppReport());
+  if(waPreview)waPreview.location.href=waUrl;else window.location.href=waUrl;
+ }catch(err){if(waPreview)waPreview.close();message("Absensi belum berhasil disimpan: "+err.message,"error");}
  finally{btn.disabled=false;btn.textContent="KIRIM ABSENSI SEKARANG →";}
 });
 document.querySelectorAll(".tab[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));$("checkin").hidden=btn.dataset.tab!=="checkin";$("dashboard").hidden=btn.dataset.tab!=="dashboard";if(btn.dataset.tab==="dashboard")loadData();}));
@@ -138,16 +156,7 @@ $("rows").addEventListener("click",async e=>{
  }catch(err){message("Data belum terhapus: "+err.message,"error");btn.disabled=false;btn.textContent="Hapus";}
 });
 $("shareWa").addEventListener("click",()=>{
- const hadir=records.filter(x=>x.attendance_status==="HADIR").length;
- const tidak=records.filter(x=>x.attendance_status==="TIDAK HADIR").length;
- const belum=LOCATIONS.filter(loc=>!records.some(x=>x.location===loc)).length;
- const lines=["*REKAP ABSENSI SO PAGI*","RAYA KP. UTAN • OPERASIONAL","Tanggal: 14 Desember 2026","","*RINGKASAN*","Hadir: "+hadir+" toko","Tidak hadir: "+tidak+" toko","Belum mengisi: "+belum+" toko","","*DETAIL PER TOKO*"];
- LOCATIONS.forEach((loc,i)=>{
-  const rec=records.find(x=>x.location===loc);
-  const status=rec?rec.attendance_status:"BELUM MENGISI";
-  lines.push((i+1)+". "+loc+" — "+status);
- });
- window.open("https://wa.me/?text="+encodeURIComponent(lines.join("\n")),"_blank");
+ window.open("https://wa.me/?text="+encodeURIComponent(buildWhatsAppReport()),"_blank");
 });
 $("csv").addEventListener("click",()=>{const data=[["Nama toko","Status","Ketepatan waktu","Jumlah staf","Nama staf","Alasan","Latitude","Longitude","Akurasi GPS (m)","Tanggal","Waktu"],...records.map(x=>[x.location,x.attendance_status,x.arrival_status,x.staff_count,x.staff_names,x.note,x.gps_latitude,x.gps_longitude,x.gps_accuracy_m,x.event_date,new Date(x.checked_in_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})])];const csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="absensi-so-pagi-raya-kp-utan-14-12-2026.csv";a.click();URL.revokeObjectURL(a.href);});
 $("status").addEventListener("change",()=>{const absent=$("status").value==="TIDAK HADIR";$("reasonWrap").hidden=!absent;$("note").required=absent;$("gpsWrap").hidden=absent;});
