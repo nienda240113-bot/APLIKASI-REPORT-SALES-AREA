@@ -12,7 +12,7 @@
 .wrap{width:min(1120px,100%);margin:auto;padding:20px}.hero{position:relative;overflow:hidden;border-radius:28px;padding:28px;color:#fff;background:linear-gradient(120deg,#101c36,#1b3970 58%,#087e83);box-shadow:0 20px 50px #142d5b28}
 .hero:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #ffffff25;border-radius:50%;right:-70px;top:-150px;box-shadow:0 0 0 28px #ffffff0a,0 0 0 58px #ffffff08}
 .eyebrow{font-size:11px;font-weight:900;letter-spacing:2px;color:#a9d8ff}.hero h1{font-size:clamp(26px,5vw,42px);line-height:1.08;margin:12px 0 8px;letter-spacing:-1px}.hero p{color:#d1e0f8;margin:0;font-size:14px}.hero-meta{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}.pill{border:1px solid #ffffff35;background:#ffffff12;border-radius:99px;padding:8px 12px;font-size:12px;font-weight:750}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}.stat,.panel{background:#ffffffed;border:1px solid #fff;border-radius:20px;box-shadow:0 9px 28px #1a31570b}.stat{padding:16px}.stat small{display:block;color:var(--muted);font-weight:750;font-size:11px;text-transform:uppercase;letter-spacing:.7px}.stat strong{display:block;font-size:28px;letter-spacing:-1px;margin-top:5px}.stat span{font-size:11px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0}.stat,.panel{background:#ffffffed;border:1px solid #fff;border-radius:20px;box-shadow:0 9px 28px #1a31570b}.stat{padding:16px}.stat small{display:block;color:var(--muted);font-weight:750;font-size:11px;text-transform:uppercase;letter-spacing:.7px}.stat strong{display:block;font-size:28px;letter-spacing:-1px;margin-top:5px}.stat span{font-size:11px;color:var(--muted)}
 .tabs{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}.tab{border:1px solid #dbe4f2;background:#fff;border-radius:12px;padding:11px 16px;font-weight:800;color:#52627d;cursor:pointer}.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
 .panel{padding:20px;margin-bottom:16px}.panel h2{font-size:18px;margin:0 0 5px}.sub{font-size:12px;color:var(--muted);margin:0 0 17px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field label{display:block;font-size:12px;font-weight:800;color:#435574;margin-bottom:7px}.field input,.field select,.field textarea,.filter{width:100%;border:1px solid #dce5f1;border-radius:12px;padding:13px;background:#fbfcff;color:var(--ink);font:inherit;outline:none;min-height:48px}.field input:focus,.field select:focus,.filter:focus{border-color:#5d8af0;box-shadow:0 0 0 4px #3977f61b}.field.full{grid-column:1/-1}.locations{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:9px}.loc{border:1px solid #e1e8f2;background:#fbfcff;padding:11px;border-radius:12px;font-size:12px;font-weight:750;color:#435574;display:flex;align-items:center;gap:7px}.loc i{width:8px;height:8px;border-radius:50%;background:var(--cyan);display:inline-block}
 .btn{border:0;border-radius:13px;padding:14px 18px;background:linear-gradient(110deg,#2e67e7,#14aeb0);color:#fff;font-weight:900;cursor:pointer;width:100%;font-size:14px;box-shadow:0 9px 20px #2e67e72a}.btn:disabled{opacity:.55;cursor:wait}.notice{padding:12px 14px;border-radius:12px;background:#eef4ff;color:#31548e;font-size:12px;margin-top:12px;display:none}.notice.error{display:block;background:#fff0f1;color:#b4314b}.notice.ok{display:block;background:#e9faf3;color:#087a58}
@@ -35,6 +35,7 @@
 <div class="stat"><small>Toko Hadir</small><strong id="total">0</strong><span>Lokasi berstatus hadir</span></div>
 <div class="stat"><small>Sudah Mengisi</small><strong id="filled">0/9</strong><span>Lokasi dengan absensi</span></div>
 <div class="stat"><small>Tidak Hadir</small><strong id="izin">0</strong><span>Lokasi tidak hadir</span></div>
+<div class="stat"><small>Terlambat</small><strong id="late">0</strong><span>Hadir setelah 08.00 WIB</span></div>
 <div class="stat"><small>Belum Mengisi</small><strong id="sakit">9</strong><span>Lokasi belum tercatat</span></div>
 </section>
 <div class="tabs"><button class="tab active" data-tab="checkin">＋ Isi Absensi</button><button class="tab" data-tab="dashboard">▦ Dashboard & Rekap</button></div>
@@ -57,7 +58,7 @@
 <div class="loclist" id="loclist"></div>
 <div style="height:18px"></div>
 <div class="toolbar"><input class="filter" id="search" placeholder="Cari toko atau nama staf..."><select class="filter" id="filterLoc"><option value="">Semua toko</option></select><select class="filter" id="filterStatus"><option value="">Semua status</option><option>HADIR</option><option>TIDAK HADIR</option></select><button class="tab" id="refresh" type="button">↻ Refresh</button><button class="tab" id="csv" type="button">↓ Export CSV</button></div>
-<div class="tablewrap"><table><thead><tr><th>No</th><th>Nama toko</th><th>Status</th><th>Jumlah staf</th><th>Nama staf</th><th>Alasan / catatan</th><th>Waktu</th></tr></thead><tbody id="rows"><tr><td colspan="5">Memuat data...</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>No</th><th>Nama toko</th><th>Status</th><th>Jumlah staf</th><th>Nama staf</th><th>Alasan / catatan</th><th>Ketepatan waktu</th><th>Waktu server</th></tr></thead><tbody id="rows"><tr><td colspan="5">Memuat data...</td></tr></tbody></table></div>
 </section>
 <div class="footer">ABSENSI SO PAGI • RAYA KP. UTAN • Data tersimpan di Supabase</div>
 </div>
@@ -79,18 +80,19 @@ function updateDashboard(){
  const hadir=records.filter(x=>x.attendance_status==="HADIR").length;
  const tidak=records.filter(x=>x.attendance_status==="TIDAK HADIR").length;
  const filled=LOCATIONS.filter(loc=>records.some(x=>x.location===loc)).length;
- $("total").textContent=hadir;$("izin").textContent=tidak;$("sakit").textContent=9-filled;$("filled").textContent=filled+"/9";
+ const late=records.filter(x=>x.arrival_status==="TERLAMBAT").length;
+ $("total").textContent=hadir;$("izin").textContent=tidak;$("late").textContent=late;$("sakit").textContent=9-filled;$("filled").textContent=filled+"/9";
  LOCATIONS.forEach((loc,i)=>{const rec=records.find(x=>x.location===loc);$("loccount"+i).textContent=rec?(rec.attendance_status==="HADIR"?"HADIR":"TIDAK HADIR"):"Belum mengisi";$("locbar"+i).style.width=rec?"100%":"0%";});
  renderRows();
 }
 function renderRows(){
  const q=$("search").value.trim().toLowerCase(),loc=$("filterLoc").value,status=$("filterStatus").value;
  const filtered=records.filter(x=>(!q||[x.location,x.staff_names,x.note].join(" ").toLowerCase().includes(q))&&(!loc||x.location===loc)&&(!status||x.attendance_status===status));
- $("rows").innerHTML=filtered.length?filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.location)+'</b></td><td><span class="tag '+(x.attendance_status==="TIDAK HADIR"?"sakit":"")+'">'+esc(x.attendance_status)+'</span></td><td>'+(x.staff_count??"-")+'</td><td>'+esc(x.staff_names||"-")+'</td><td>'+esc(x.note||"-")+'</td><td>'+new Date(x.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join(""):'<tr><td colspan="7">Belum ada data yang cocok.</td></tr>';
+ $("rows").innerHTML=filtered.length?filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.location)+'</b></td><td><span class="tag '+(x.attendance_status==="TIDAK HADIR"?"sakit":"")+'">'+esc(x.attendance_status)+'</span></td><td>'+(x.staff_count??"-")+'</td><td>'+esc(x.staff_names||"-")+'</td><td>'+esc(x.note||"-")+'</td><td><span class="tag '+(x.arrival_status==="TERLAMBAT"?"izin":"")+'">'+esc(x.arrival_status||"-")+'</span></td><td>'+new Date(x.checked_in_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"})+'</td></tr>').join(""):'<tr><td colspan="7">Belum ada data yang cocok.</td></tr>';
 }
 async function loadData(){
  $("rows").innerHTML='<tr><td colspan="7">Memuat data dari Supabase...</td></tr>';
- const {data,error}=await db.from("so_morning_attendance").select("id,event_date,location,attendance_status,staff_names,staff_count,note,checked_in_at").eq("event_date",EVENT_DATE).order("checked_in_at",{ascending:false});
+ const {data,error}=await db.from("so_morning_attendance").select("id,event_date,location,attendance_status,arrival_status,staff_names,staff_count,note,checked_in_at").eq("event_date",EVENT_DATE).order("checked_in_at",{ascending:false});
  if(error){$("rows").innerHTML='<tr><td colspan="5">Gagal memuat data: '+esc(error.message)+'</td></tr>';return;}
  records=data||[];updateDashboard();
 }
@@ -108,7 +110,7 @@ $("form").addEventListener("submit",async e=>{
 document.querySelectorAll(".tab[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));$("checkin").hidden=btn.dataset.tab!=="checkin";$("dashboard").hidden=btn.dataset.tab!=="dashboard";if(btn.dataset.tab==="dashboard")loadData();}));
 ["search","filterLoc","filterStatus"].forEach(id=>$(id).addEventListener("input",renderRows));
 $("refresh").addEventListener("click",loadData);
-$("csv").addEventListener("click",()=>{const data=[["Nama toko","Status","Jumlah staf","Nama staf","Alasan","Tanggal","Waktu"],...records.map(x=>[x.location,x.attendance_status,x.staff_count,x.staff_names,x.note,x.event_date,new Date(x.checked_in_at).toLocaleString("id-ID")])];const csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="absensi-so-pagi-raya-kp-utan-14-12-2026.csv";a.click();URL.revokeObjectURL(a.href);});
+$("csv").addEventListener("click",()=>{const data=[["Nama toko","Status","Ketepatan waktu","Jumlah staf","Nama staf","Alasan","Tanggal","Waktu"],...records.map(x=>[x.location,x.attendance_status,x.arrival_status,x.staff_count,x.staff_names,x.note,x.event_date,new Date(x.checked_in_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})])];const csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="absensi-so-pagi-raya-kp-utan-14-12-2026.csv";a.click();URL.revokeObjectURL(a.href);});
 $("status").addEventListener("change",()=>{const absent=$("status").value==="TIDAK HADIR";$("reasonWrap").hidden=!absent;$("note").required=absent;});
 initLocations();loadData();
 </script>
