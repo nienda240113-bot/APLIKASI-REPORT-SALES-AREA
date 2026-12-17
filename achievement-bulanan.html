@@ -23,14 +23,19 @@ function metric(title,a,t,sub){let v=p(a,t);return '<div class="panel metric"><s
 function setupMonths(){let d=new Date();for(let i=0;i<15;i++){let x=new Date(d.getFullYear(),d.getMonth()-i,1),v=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0");$("month").add(new Option(x.toLocaleDateString("id-ID",{month:"long",year:"numeric"}),v))}}
 async function load(){let ym=$("month").value,[yy,mm]=ym.split("-").map(Number),days=new Date(yy,mm,0).getDate(),start=ym+"-01",end=ym+"-"+String(days).padStart(2,"0");$("status").textContent="Mengambil data Supabase…";$("refresh").disabled=true;
 try{
-let results=await Promise.all([
+$("status").textContent="Menghubungkan ke Supabase…";
+const fetchAll=async()=>Promise.all([
 db.from("stores").select("store_code,store_name,psm_names").order("store_code"),
-db.from("sales_reports").select("period,store_code,store_name,raw_payload").gte("period",start).lte("period",end).range(0,999),
+db.from("sales_reports").select("period,store_code,store_name,raw_payload").gte("period",start).lte("period",end).range(0,199),
 db.from("store_monthly_targets").select("store_code,target_mtd").eq("month_start",start),
 db.from("store_period_targets").select("store_code,period_no,target_tebus,target_serba").eq("month_start",start),
 db.from("store_psm_period_targets").select("store_code,period_no,psm_targets").eq("month_start",start)
-]);for(let r of results)if(r.error)throw r.error;
-let reports=results[1].data||[];if(reports.length===1000){for(let offset=1000;offset<10000;offset+=1000){let page=await db.from("sales_reports").select("period,store_code,store_name,raw_payload").gte("period",start).lte("period",end).range(offset,offset+999);if(page.error)throw page.error;reports=reports.concat(page.data||[]);if(!page.data||page.data.length<1000)break;}}
+]);
+let results=await Promise.race([fetchAll(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Koneksi Supabase terlalu lama. Periksa jaringan lalu tekan Muat ulang.")),20000))]);for(let r of results)if(r.error)throw r.error;
+$("status").textContent="Data diterima • menyusun pencapaian…";
+let reports=results[1].data||[];
+if(reports.length===200){for(let offset=200;offset<10000;offset+=200){let page=await Promise.race([db.from("sales_reports").select("period,store_code,store_name,raw_payload").gte("period",start).lte("period",end).range(offset,offset+199),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Pengambilan laporan melewati batas waktu. Tekan Muat ulang.")),15000))]);if(page.error)throw page.error;reports=reports.concat(page.data||[]);if(!page.data||page.data.length<200)break;}}
+
 let stores=results[0].data||[],mt=results[2].data||[],ft=results[3].data||[],pt=results[4].data||[],psmNames=stores.find(s=>Array.isArray(s.psm_names)&&s.psm_names.length===10)?.psm_names||fallbackPsm;
 let map=new Map(stores.map(s=>[s.store_code,{s,ra:0,rt:n(mt.find(t=>t.store_code===s.store_code)?.target_mtd),fa:[0,0,0,0],ft:[0,0,0,0],pa:Array(10).fill(0),pt:Array(10).fill(0),count:0}]));
 for(let [code,o] of map){for(let t of ft.filter(x=>x.store_code===code)){o.ft[0]+=n(t.target_tebus);o.ft[1]+=n(t.target_serba)}for(let t of pt.filter(x=>x.store_code===code)){(Array.isArray(t.psm_targets)?t.psm_targets:[]).forEach((v,i)=>{if(i<10)o.pt[i]+=n(v)})}}
