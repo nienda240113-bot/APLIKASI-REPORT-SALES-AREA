@@ -54,6 +54,7 @@ function updateAdminUI(){document.body.classList.toggle("adminmode",isAdmin());$
 function makeCodeSelect(value,staffId,day){const s=document.createElement("select");s.disabled=!editing;s.className=value?"code-"+value:"";s.setAttribute("aria-label","Kode "+day);for(const code of CODE_LIST){const o=document.createElement("option");o.value=code;o.textContent=code||"—";if(code===value)o.selected=true;s.appendChild(o)}s.addEventListener("change",()=>{s.className=s.value?"code-"+s.value:"";const k=staffId+"|"+dateKey(day);const old=entries.find(x=>x.staff_id===staffId&&x.schedule_date===dateKey(day));if(old)old.code=s.value;else entries.push({staff_id:staffId,schedule_date:dateKey(day),code:s.value});markDirty()});return s}
 function markDirty(){ $("savedAt").textContent="Ada perubahan belum disimpan";$("saveChangesBtn")?.removeAttribute("disabled")}
 function render(){
+ $("saveChangesBtn")?.remove();
  const days=monthDays();$("periodTitle").textContent=new Date($("monthPicker").value+"-02T12:00:00").toLocaleDateString("id-ID",{month:"long",year:"numeric"});
  let html='<table><thead><tr><th class="namecol">NAMA PERSONEL</th>';
  for(let d=1;d<=days;d++){const dow=new Date($("monthPicker").value+"-"+pad(d)+"T12:00:00").getDay();html+='<th class="'+([0,6].includes(dow)?"weekend":"")+'">'+d+'<br><small>'+["Min","Sen","Sel","Rab","Kam","Jum","Sab"][dow]+'</small></th>'}
