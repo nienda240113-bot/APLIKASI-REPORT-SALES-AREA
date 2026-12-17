@@ -368,6 +368,31 @@ let isSavedToCloud = false;
 let globalSummaryText = "";
 let sharedPsmNames = [...DEFAULT_PSM_NAMES];
 let savingPsmNames = false;
+let isTwentyStoresComplete = false;
+async function refreshTwentyStoreRecapAvailability(date=$("datePicker").value,shift=$("shiftSelect").value){
+ isTwentyStoresComplete=false;
+ updateButtonLockState();
+ if(!date||!shift)return;
+ try{
+  const [{data:stores,error:storesError},{data:reports,error:reportsError}]=await Promise.all([
+   db.from("stores").select("store_code"),
+   db.from("sales_reports").select("store_code").eq("period",date).eq("shift",shift)
+  ]);
+  if(storesError)throw storesError;
+  if(reportsError)throw reportsError;
+  const expected=new Set((stores||[]).map(x=>String(x.store_code)));
+  const completed=new Set((reports||[]).map(x=>String(x.store_code)).filter(x=>expected.has(x)));
+  isTwentyStoresComplete=expected.size===20&&completed.size===20;
+  setStatus(isTwentyStoresComplete
+   ? "Lengkap! 20 dari 20 toko sudah menyimpan laporan. Rekap total tersedia."
+   : `Laporan toko: ${completed.size} dari ${expected.size||20}. Tombol rekap muncul setelah semua 20 toko lengkap.`);
+ }catch(error){
+  console.error("Pemeriksaan kelengkapan rekap gagal:",error);
+  isTwentyStoresComplete=false;
+  setStatus("Belum dapat memeriksa kelengkapan 20 toko: "+error.message);
+ }
+ updateButtonLockState();
+}
 
 function $(id){return document.getElementById(id)}
 function setStatus(message){$("loadingStatus").textContent=message}
@@ -377,9 +402,11 @@ function fmt(n){return Number(n||0).toLocaleString("id-ID")}
 function pct(n){return `${Number(n||0).toFixed(2).replace(".",",")}%`}
 function markAsUnsaved(){isSavedToCloud=false;updateButtonLockState()}
 function updateButtonLockState(){
-const actionButtons=["btnPreview","btnSendWa","btnSummary","btnSummaryWa"];
+const actionButtons=["btnPreview","btnSendWa"];
 actionButtons.forEach(id=>{const button=$(id);if(button)button.style.display=isSavedToCloud?"flex":"none"});
+["btnSummary","btnSummaryWa"].forEach(id=>{const button=$(id);if(button)button.style.display=isTwentyStoresComplete?"flex":"none"});
 $("btnPreview").disabled=!isSavedToCloud;$("btnSendWa").disabled=!isSavedToCloud;
+$("btnSummary").disabled=!isTwentyStoresComplete;$("btnSummaryWa").disabled=!isTwentyStoresComplete;
 $("btnPreview").textContent=isSavedToCloud?"👁️ Preview Format WhatsApp":"👁️ Preview Format WhatsApp (Terkunci - Belum Disimpan)";
 $("btnSendWa").textContent=isSavedToCloud?"📲 Kirim ke WhatsApp":"📲 Kirim ke WhatsApp (Terkunci - Belum Disimpan)";
 }
@@ -629,6 +656,7 @@ async function saveReportToCloud(){
   const {error}=await db.from("sales_reports").upsert(report,{onConflict:"period,store_code,shift"});
   if(error)throw new Error("Gagal menyimpan laporan ke Supabase: "+error.message);
   isSavedToCloud=true;updateButtonLockState();
+  await refreshTwentyStoreRecapAvailability(date,shift);
   setStatus("Laporan tersimpan di Supabase. Mengirim ke TDP dan Monitoring Marketing...");
   try{
    await syncDailyReportToGoogleSheets(report);
@@ -752,8 +780,8 @@ const watched=["targetMTD","actualSales","gmPercent","actualNewMember","totalStr
 for(let i=1;i<=4;i++)watched.push(`targ_fokus${i}`,`act_fokus${i}`);
 for(let i=1;i<=10;i++){watched.push(`targ_psm${i}`,`act_psm${i}`);$("name_psm"+i).addEventListener("change",saveSharedPsmNames);}
 watched.forEach(id=>$(id).addEventListener("input",()=>{markAsUnsaved();calculateAllCalculations()}));
-$("datePicker").addEventListener("change",()=>{markAsUnsaved();calculateAllCalculations();if($("storeSelect").value&&$("shiftSelect").value)loadReport()});
-$("storeSelect").addEventListener("change",loadReport);$("shiftSelect").addEventListener("change",loadReport);
+$("datePicker").addEventListener("change",()=>{markAsUnsaved();isTwentyStoresComplete=false;updateButtonLockState();calculateAllCalculations();if($("storeSelect").value&&$("shiftSelect").value)loadReport();refreshTwentyStoreRecapAvailability()});
+$("storeSelect").addEventListener("change",loadReport);$("shiftSelect").addEventListener("change",()=>{markAsUnsaved();isTwentyStoresComplete=false;updateButtonLockState();loadReport();refreshTwentyStoreRecapAvailability()});
 $("btnSave").addEventListener("click",saveReportToCloud);$("btnPreview").addEventListener("click",showWaPreview);
 $("btnSendWa").addEventListener("click",sendToWhatsApp);$("btnSummary").addEventListener("click",showTotalSummaryPreview);
 $("btnSummaryWa").addEventListener("click",sendTotalSummaryWhatsApp);$("btnClose").addEventListener("click",closeWaPreview);
