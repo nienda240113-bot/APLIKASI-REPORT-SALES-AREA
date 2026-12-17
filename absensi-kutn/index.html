@@ -40,7 +40,10 @@ const SUPABASE_KEY="sb_publishable_-CtUTykn1UsuazPDDJariQ_hsTrTnys";
 const ADMIN_EMAIL="efanhaji5@gmail.com";
 const CODE_LIST=["","P","S","MD","O","L","AO","C","SO","M","F","SB","MT"];
 const CODE_DESC={"P":"Pagi","S":"Siang","MD":"Middle jam 10","O":"Off","L":"Libur tanggal merah","AO":"Add Off","C":"Cuti","SO":"Stock Opname","M":"Malam","F":"Full Time","SB":"Saber","MT":"Meeting"};
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+ auth:{flowType:"implicit",autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}
+});
+const APP_URL="https://nienda240113-bot.github.io/APLIKASI-REPORT-SALES-AREA/absensi-kutn/";
 let staff=[],entries=[],session=null,editing=false;
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
@@ -88,7 +91,7 @@ async function saveChanges(){
 async function sendLogin(){
  const email=$("adminEmail").value.trim().toLowerCase();if(email!==ADMIN_EMAIL){$("loginMessage").textContent="Email ini tidak memiliki izin administrator.";return}
  $("sendLinkBtn").disabled=true;$("loginMessage").textContent="Mengirim link login…";
- const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.href,shouldCreateUser:true}});
+ const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:APP_URL,shouldCreateUser:true}});
  $("sendLinkBtn").disabled=false;$("loginMessage").textContent=error?"Gagal mengirim: "+error.message:"Link login dikirim. Buka email "+email+" lalu klik link masuk.";
 }
 function exportCSV(){
@@ -101,8 +104,30 @@ function shiftMonth(delta){const [y,m]=$("monthPicker").value.split("-").map(Num
 $("monthPicker").addEventListener("change",loadData);$("prevBtn").onclick=()=>shiftMonth(-1);$("nextBtn").onclick=()=>shiftMonth(1);$("csvBtn").onclick=exportCSV;$("printBtn").onclick=()=>window.print();
 $("loginBtn").onclick=()=>{$("loginBox").classList.add("show");$("loginMessage").textContent=""};$("cancelLoginBtn").onclick=()=>$("loginBox").classList.remove("show");$("sendLinkBtn").onclick=sendLogin;
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();session=null;updateAdminUI();toast("Anda sudah keluar.")};
-db.auth.onAuthStateChange((_event,s)=>{session=s;updateAdminUI()});
-async function init(){const now=new Date();$("monthPicker").value=now.getFullYear()+"-"+pad(now.getMonth()+1);const {data}=await db.auth.getSession();session=data.session;updateAdminUI();await loadData()}
+db.auth.onAuthStateChange((event,s)=>{
+ session=s;
+ updateAdminUI();
+ if(event==="SIGNED_IN" && s?.user?.email?.toLowerCase()===ADMIN_EMAIL){
+   $("loginBox").classList.remove("show");
+   toast("Login administrator berhasil.");
+ } else if(event==="SIGNED_IN" && s?.user?.email?.toLowerCase()!==ADMIN_EMAIL){
+   db.auth.signOut();
+   toast("Akun ini tidak memiliki hak administrator.");
+ }
+});
+async function init(){
+ const now=new Date();
+ $("monthPicker").value=now.getFullYear()+"-"+pad(now.getMonth()+1);
+ const {data,error}=await db.auth.getSession();
+ if(error) console.warn("Auth session:",error.message);
+ session=data?.session||null;
+ updateAdminUI();
+ await loadData();
+ if(location.hash.includes("error=")||new URLSearchParams(location.search).has("error")){
+   $("loginBox").classList.add("show");
+   $("loginMessage").textContent="Link login tidak valid atau sudah kedaluwarsa. Kirim link baru dan buka di browser yang sama.";
+ }
+}
 init();
 </script>
 </body></html>
