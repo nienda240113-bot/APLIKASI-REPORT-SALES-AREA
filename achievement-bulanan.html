@@ -23,12 +23,13 @@ async function load(){let ym=$("month").value,[yy,mm]=ym.split("-").map(Number),
 try{
 let results=await Promise.all([
 db.from("stores").select("store_code,store_name,psm_names").order("store_code"),
-db.from("sales_reports").select("period,store_code,store_name,raw_payload").gte("period",start).lte("period",end).range(0,4999),
+db.from("sales_reports").select("period,store_code,store_name,raw_payload").gte("period",start).lte("period",end).range(0,999),
 db.from("store_monthly_targets").select("store_code,target_mtd").eq("month_start",start),
 db.from("store_period_targets").select("store_code,period_no,target_tebus,target_serba").eq("month_start",start),
 db.from("store_psm_period_targets").select("store_code,period_no,psm_targets").eq("month_start",start)
 ]);for(let r of results)if(r.error)throw r.error;
-let stores=results[0].data||[],reports=results[1].data||[],mt=results[2].data||[],ft=results[3].data||[],pt=results[4].data||[],psmNames=stores.find(s=>Array.isArray(s.psm_names)&&s.psm_names.length===10)?.psm_names||fallbackPsm;
+let reports=results[1].data||[];if(reports.length===1000){for(let offset=1000;offset<10000;offset+=1000){let page=await db.from("sales_reports").select("period,store_code,store_name,raw_payload").gte("period",start).lte("period",end).range(offset,offset+999);if(page.error)throw page.error;reports=reports.concat(page.data||[]);if(!page.data||page.data.length<1000)break;}}
+let stores=results[0].data||[],mt=results[2].data||[],ft=results[3].data||[],pt=results[4].data||[],psmNames=stores.find(s=>Array.isArray(s.psm_names)&&s.psm_names.length===10)?.psm_names||fallbackPsm;
 let map=new Map(stores.map(s=>[s.store_code,{s,ra:0,rt:n(mt.find(t=>t.store_code===s.store_code)?.target_mtd),fa:[0,0,0,0],ft:[0,0,0,0],pa:Array(10).fill(0),pt:Array(10).fill(0),count:0}]));
 for(let [code,o] of map){for(let t of ft.filter(x=>x.store_code===code)){o.ft[0]+=n(t.target_tebus);o.ft[1]+=n(t.target_serba)}for(let t of pt.filter(x=>x.store_code===code)){(Array.isArray(t.psm_targets)?t.psm_targets:[]).forEach((v,i)=>{if(i<10)o.pt[i]+=n(v)})}}
 for(let r of reports){let o=map.get(r.store_code);if(!o)continue;let d=r.raw_payload||{};o.count++;o.ra+=n(d.actualSales);for(let i=0;i<4;i++)o.fa[i]+=n(d["act_fokus"+(i+1)]);for(let i=0;i<10;i++)o.pa[i]+=n(d["act_psm"+(i+1)]);o.ft[2]+=n(d.targ_fokus3);o.ft[3]+=n(d.targ_fokus4)}
