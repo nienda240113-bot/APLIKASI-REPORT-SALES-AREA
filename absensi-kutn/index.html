@@ -32,7 +32,7 @@ main{max-width:1180px;margin:24px auto;padding:0 16px 50px}.toolbar{display:flex
 <section class="panel"><div class="paneltop"><div><div class="paneltitle" id="periodTitle">Jadwal Bulanan</div><div class="hint">Pilih bulan untuk melihat arsip. Bulan baru otomatis mengikuti jumlah hari kalender.</div></div><div class="status" id="loadStatus">Memuat data…</div></div><div class="tablewrap" id="tableWrap"><div class="empty">Memuat jadwal…</div></div><div class="legend" id="legend"></div><div class="foot"><span>🔒 Pengunjung hanya dapat melihat. Perubahan jadwal memerlukan login administrator.</span><span id="savedAt">Data tersimpan di cloud</span></div></section>
 <div class="panel" style="margin-top:16px"><div class="paneltop"><div><div class="paneltitle">Panduan kode jadwal</div><div class="hint">Kode sesuai dokumen jadwal sumber.</div></div></div><div class="legend"><span class="tag"><b>P</b> Pagi</span><span class="tag"><b>S</b> Siang</span><span class="tag"><b>MD</b> Middle jam 10</span><span class="tag"><b>O</b> Off</span><span class="tag"><b>L</b> Libur tanggal merah</span><span class="tag"><b>AO</b> Add Off</span><span class="tag"><b>C</b> Cuti</span><span class="tag"><b>SO</b> Stock Opname</span><span class="tag"><b>M</b> Malam</span><span class="tag"><b>F</b> Full Time</span><span class="tag"><b>SB</b> Saber</span><span class="tag"><b>MT</b> Meeting</span></div></div>
 </main>
-<div class="loginbox" id="loginBox"><div class="loginpanel"><h2>Login Administrator</h2><p>Masukkan email administrator. Link login sekali pakai akan dikirim ke email Anda. Hanya akun yang diizinkan dapat mengubah jadwal.</p><input type="email" id="adminEmail" value="efanhaji5@gmail.com" autocomplete="email"><button class="btn primary" style="width:100%" id="sendLinkBtn">Kirim link login</button><button class="btn light" style="width:100%;margin-top:8px" id="cancelLoginBtn">Batal</button><p id="loginMessage"></p></div></div>
+<div class="loginbox" id="loginBox"><div class="loginpanel"><h2>Login Administrator</h2><p>Masukkan PIN administrator 6 digit untuk mengubah dan menyimpan jadwal.</p><input type="password" id="adminPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="Masukkan PIN 6 digit"><button class="btn primary" style="width:100%" id="sendLinkBtn">Masuk sebagai Admin</button><button class="btn light" style="width:100%;margin-top:8px" id="cancelLoginBtn">Batal</button><p id="loginMessage"></p></div></div>
 <div class="toast" id="toast"></div>
 <script>
 const SUPABASE_URL="https://veztafgppkxbcmcztqyq.supabase.co";
@@ -44,7 +44,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
  auth:{flowType:"implicit",autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}
 });
 const APP_URL="https://nienda240113-bot.github.io/APLIKASI-REPORT-SALES-AREA/absensi-kutn/";
-let staff=[],entries=[],session=null,editing=false;
+let staff=[],entries=[],session=localStorage.getItem("kutn_admin_token")||null,editing=false;
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 function monthStart(){return $("monthPicker").value+"-01"}
@@ -52,7 +52,7 @@ function monthDays(){const [y,m]= $("monthPicker").value.split("-").map(Number);
 function dateKey(day){return $("monthPicker").value+"-"+pad(day)}
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2800)}
 function setStatus(s){$("loadStatus").textContent=s}
-function isAdmin(){return !!session?.user?.email&&session.user.email.toLowerCase()===ADMIN_EMAIL}
+function isAdmin(){return typeof session==="string"&&session.length>=40}
 function updateAdminUI(){document.body.classList.toggle("adminmode",isAdmin());$("loginBtn").style.display=isAdmin()?"none":"inline-flex";$("logoutBtn").style.display=isAdmin()?"inline-flex":"none";editing=isAdmin();render()}
 function makeCodeSelect(value,staffId,day){const s=document.createElement("select");s.disabled=!editing;s.className=value?"code-"+value:"";s.setAttribute("aria-label","Kode "+day);for(const code of CODE_LIST){const o=document.createElement("option");o.value=code;o.textContent=code||"—";if(code===value)o.selected=true;s.appendChild(o)}s.addEventListener("change",()=>{s.className=s.value?"code-"+s.value:"";const k=staffId+"|"+dateKey(day);const old=entries.find(x=>x.staff_id===staffId&&x.schedule_date===dateKey(day));if(old)old.code=s.value;else entries.push({staff_id:staffId,schedule_date:dateKey(day),code:s.value});markDirty()});return s}
 function markDirty(){ $("savedAt").textContent="Ada perubahan belum disimpan";$("saveChangesBtn")?.removeAttribute("disabled")}
@@ -82,17 +82,21 @@ function nextMonthStart(){const [y,m]=$("monthPicker").value.split("-").map(Numb
 async function saveChanges(){
  if(!isAdmin()){toast("Akses admin diperlukan.");return}
  const btn=$("saveChangesBtn");if(btn){btn.disabled=true;btn.textContent="Menyimpan…"}
- const payload=entries.filter(e=>e.code).map(e=>({staff_id:e.staff_id,schedule_date:e.schedule_date,code:e.code,updated_at:new Date().toISOString(),updated_by:session.user.id}));
+ const payload=entries.filter(e=>e.code).map(e=>({staff_id:e.staff_id,schedule_date:e.schedule_date,code:e.code}));
  const toDelete=entries.filter(e=>!e.code&&e.id).map(e=>e.id);
- if(payload.length){const {error}=await db.from("kutn_schedule_entries").upsert(payload,{onConflict:"staff_id,schedule_date"});if(error){toast("Gagal menyimpan: "+error.message);if(btn){btn.disabled=false;btn.textContent="💾 Simpan perubahan"}return}}
- if(toDelete.length){const {error}=await db.from("kutn_schedule_entries").delete().in("id",toDelete);if(error){toast("Sebagian perubahan tersimpan, tetapi penghapusan kode kosong gagal: "+error.message);if(btn){btn.disabled=false;btn.textContent="💾 Simpan perubahan"}await loadData();return}}
- toast("Jadwal "+$("monthPicker").value+" berhasil disimpan.");await loadData();
+ try{
+  const resp=await fetch(SUPABASE_URL+"/functions/v1/kutn-admin",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},body:JSON.stringify({action:"save",token:session,entries:payload,deleteIds:toDelete})});
+  const result=await resp.json(); if(!resp.ok) throw new Error(result.error||"Gagal menyimpan.");
+  toast("Jadwal "+$("monthPicker").value+" berhasil disimpan.");await loadData();
+ }catch(err){toast("Gagal menyimpan: "+err.message);if(btn){btn.disabled=false;btn.textContent="💾 Simpan perubahan"}await loadData();}
 }
 async function sendLogin(){
- const email=$("adminEmail").value.trim().toLowerCase();if(email!==ADMIN_EMAIL){$("loginMessage").textContent="Email ini tidak memiliki izin administrator.";return}
- $("sendLinkBtn").disabled=true;$("loginMessage").textContent="Mengirim link login…";
- const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:APP_URL,shouldCreateUser:true}});
- $("sendLinkBtn").disabled=false;$("loginMessage").textContent=error?"Gagal mengirim: "+error.message:"Link login dikirim. Buka email "+email+" lalu klik link masuk.";
+ const pin=$("adminPin").value.trim(); if(!/^\\d{6}$/.test(pin)){ $("loginMessage").textContent="Masukkan PIN 6 digit.";return; }
+ $("sendLinkBtn").disabled=true;$("loginMessage").textContent="Memeriksa PIN…";
+ try{const resp=await fetch(SUPABASE_URL+"/functions/v1/kutn-admin",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},body:JSON.stringify({action:"login",pin})});
+ const result=await resp.json();if(!resp.ok)throw new Error(result.error||"PIN tidak sesuai.");
+ session=result.token;localStorage.setItem("kutn_admin_token",session);$("loginBox").classList.remove("show");$("adminPin").value="";updateAdminUI();toast("Login admin berhasil.");
+ }catch(err){$("loginMessage").textContent=err.message;}finally{$("sendLinkBtn").disabled=false;}
 }
 function exportCSV(){
  const days=monthDays(),rows=[["Nama Personel",...Array.from({length:days},(_,i)=>i+1)]];
@@ -103,31 +107,8 @@ function exportCSV(){
 function shiftMonth(delta){const [y,m]=$("monthPicker").value.split("-").map(Number);const d=new Date(y,m-1+delta,1);$("monthPicker").value=d.getFullYear()+"-"+pad(d.getMonth()+1);loadData()}
 $("monthPicker").addEventListener("change",loadData);$("prevBtn").onclick=()=>shiftMonth(-1);$("nextBtn").onclick=()=>shiftMonth(1);$("csvBtn").onclick=exportCSV;$("printBtn").onclick=()=>window.print();
 $("loginBtn").onclick=()=>{$("loginBox").classList.add("show");$("loginMessage").textContent=""};$("cancelLoginBtn").onclick=()=>$("loginBox").classList.remove("show");$("sendLinkBtn").onclick=sendLogin;
-$("logoutBtn").onclick=async()=>{await db.auth.signOut();session=null;updateAdminUI();toast("Anda sudah keluar.")};
-db.auth.onAuthStateChange((event,s)=>{
- session=s;
- updateAdminUI();
- if(event==="SIGNED_IN" && s?.user?.email?.toLowerCase()===ADMIN_EMAIL){
-   $("loginBox").classList.remove("show");
-   toast("Login administrator berhasil.");
- } else if(event==="SIGNED_IN" && s?.user?.email?.toLowerCase()!==ADMIN_EMAIL){
-   db.auth.signOut();
-   toast("Akun ini tidak memiliki hak administrator.");
- }
-});
-async function init(){
- const now=new Date();
- $("monthPicker").value=now.getFullYear()+"-"+pad(now.getMonth()+1);
- const {data,error}=await db.auth.getSession();
- if(error) console.warn("Auth session:",error.message);
- session=data?.session||null;
- updateAdminUI();
- await loadData();
- if(location.hash.includes("error=")||new URLSearchParams(location.search).has("error")){
-   $("loginBox").classList.add("show");
-   $("loginMessage").textContent="Link login tidak valid atau sudah kedaluwarsa. Kirim link baru dan buka di browser yang sama.";
- }
-}
+$("logoutBtn").onclick=()=>{localStorage.removeItem("kutn_admin_token");session=null;updateAdminUI();toast("Anda sudah keluar.")};
+async function init(){const now=new Date();$("monthPicker").value=now.getFullYear()+"-"+pad(now.getMonth()+1);updateAdminUI();await loadData();}
 init();
 </script>
 </body></html>
