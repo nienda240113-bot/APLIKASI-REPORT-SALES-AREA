@@ -91,7 +91,7 @@ async function saveChanges(){
  }catch(err){toast("Gagal menyimpan: "+err.message);if(btn){btn.disabled=false;btn.textContent="💾 Simpan perubahan"}await loadData();}
 }
 async function sendLogin(){
- const pin=$("adminPin").value.trim(); if(!/^\\d{6}$/.test(pin)){ $("loginMessage").textContent="Masukkan PIN 6 digit.";return; }
+ const pin=$("adminPin").value.trim(); if(!/^\d{6}$/.test(pin)){ $("loginMessage").textContent="Masukkan PIN 6 digit.";return; }
  $("sendLinkBtn").disabled=true;$("loginMessage").textContent="Memeriksa PIN…";
  try{const resp=await fetch(SUPABASE_URL+"/functions/v1/kutn-admin",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},body:JSON.stringify({action:"login",pin})});
  const result=await resp.json();if(!resp.ok)throw new Error(result.error||"PIN tidak sesuai.");
