@@ -85,7 +85,7 @@ async function loadData(){
  if(sr.error||er.error){setStatus("Gagal memuat data");$("tableWrap").innerHTML='<div class="empty">Tidak dapat memuat data. Periksa koneksi internet atau konfigurasi database.</div>';console.error(sr.error||er.error);return}
  staff=sr.data||[];entries=er.data||[];render();setStatus("Data berhasil dimuat");$("savedAt").textContent="Cloud • diperbarui otomatis saat dibuka";
 }
-function nextMonthStart(){const [y,m]=$("monthPicker").value.split("-").map(Number);return y+"-"+pad(m===12?1:m+1)+"-01"}
+function nextMonthStart(){const [y,m]=$("monthPicker").value.split("-").map(Number);const nextYear=m===12?y+1:y;const nextMonth=m===12?1:m+1;return nextYear+"-"+pad(nextMonth)+"-01"}
 async function saveChanges(){
  if(!isAdmin()){toast("Akses admin diperlukan.");return}
  const btn=$("saveChangesBtn");if(btn){btn.disabled=true;btn.textContent="Menyimpan…"}
