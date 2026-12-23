@@ -564,6 +564,7 @@ async function loadStoreTargets(code,date){
  const monthStart=String(date||"").slice(0,7)+"-01";
  const {data:psmPeriod,error:psmPeriodError}=await db.from("store_psm_period_targets").select("psm_targets,psm_names").eq("store_code",code).eq("month_start",monthStart).eq("period_no",getPsmPeriod(date)).maybeSingle();
  if(psmPeriodError)throw psmPeriodError;
+ const pt=Array.isArray(psmPeriod?.psm_targets)?psmPeriod.psm_targets:[];
  activePsmNames=Array.isArray(psmPeriod?.psm_names)&&psmPeriod.psm_names.length===10?psmPeriod.psm_names.map((n,i)=>String(n||DEFAULT_PSM_NAMES[i])):[...sharedPsmNames];
  isPeriodSpecificPsmNames=Array.isArray(psmPeriod?.psm_names)&&psmPeriod.psm_names.length===10;
  for(let i=1;i<=10;i++){$(`name_psm${i}`).value=activePsmNames[i-1];$("name_psm"+i).readOnly=isPeriodSpecificPsmNames;$(`targ_psm${i}`).value=pt[i-1]??"";}
