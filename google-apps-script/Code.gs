@@ -1,26 +1,26 @@
 /**
- * DAILY SALES REPORT -> GOOGLE SHEETS TDP DESEMBER 2026
+ * DAILY SALES REPORT -> GOOGLE SHEETS TDP JANUARI 2027
  * Tempel seluruh kode ini di Extensions > Apps Script pada spreadsheet TDP.
  * Deploy sebagai Web app: Execute as Me, Who has access Anyone.
  */
 const CFG = {
   MARKETING_SPREADSHEET_ID: "1YoG9vYeShwfBaVVEZGqHdxjqs7lGGMAmAR_s0POJkNI",
-  SPREADSHEET_ID: "1kHcuWpHAulQCFtYaRGvT0MrnfKRSGnmEwvJu6fY9jBs",
-  DEST_SHEET: "REVENUE",
+  SPREADSHEET_ID: "1xRRy5AsCoRPH1miMh0sc3c0d-2-UoU1w_l3DypklDY4",
+  DEST_SHEET: "REVENUE JAN 27",
   LOG_SHEET: "_DAILY_REPORT_SYNC",
   FIRST_STORE_ROW: 9,
   LAST_STORE_ROW: 28,
   STORE_CODE_COL: 1,
   FIRST_DAY_TARGET_COL: 9, // I: awal blok harian pada sheet REVENUE
   DAY_BLOCK_WIDTH: 12,
-  ALLOWED_MONTH: "2026-12"
+  ALLOWED_MONTH: "2027-01"
 };
 
 function doGet(e) {
   const params = (e && e.parameter) || {};
   const action = String(params.action || "");
   if (action === "health") {
-    return json_({ ok: true, version: "2026-12-09-tdp-december-marketing-v5", message: "Apps Script deployment aktif." });
+    return json_({ ok: true, version: "2027-01-01-tdp-revenue-jan27-v1", message: "Apps Script deployment aktif." });
   }
   if (action !== "sync") {
     return ContentService.createTextOutput("Daily Report sync is ready.");
@@ -87,7 +87,7 @@ function processDailyReport_(e) {
     const receipts = Number(payload.totalStruk);
     const gm = parsePercent_(payload.gmPercent);
 
-    if (!/^2026-12-(0[1-9]|[12][0-9]|3[01])$/.test(date)) throw new Error("Tanggal harus Desember 2026. Format tanggal diterima: " + String(payload.date || payload.period || "(kosong)"));
+    if (!/^2027-01-(0[1-9]|[12][0-9]|3[01])$/.test(date)) throw new Error("Tanggal harus Januari 2027. Format tanggal diterima: " + String(payload.date || payload.period || "(kosong)"));
     const day = Number(date.slice(8, 10));
     if (day < 1 || day > 31) throw new Error("Tanggal tidak valid.");
     if (!storeCode) throw new Error("Kode toko kosong.");
