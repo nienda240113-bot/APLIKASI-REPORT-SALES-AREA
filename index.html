@@ -282,6 +282,7 @@ body.dark-mode{--ink:#e8eefc;--muted:#aab7ce;--line:#293852;background:#101827;b
   </div>
   <div class="brand-caption"><span class="brand-caption-dot"></span> SALES PERFORMANCE PORTAL <span class="brand-caption-dot"></span></div>
 </div>
+<section class="am27-hero" aria-label="Daily Sales Report Alfamart 2027"><div><div class="am27-eyebrow">ALFAMART • SALES PERFORMANCE PORTAL</div><div class="am27-title">DAILY SALES<br>REPORT</div><div class="am27-sub">Pantau pencapaian, target, dan performa toko dalam satu dashboard.</div><span class="am27-chip">SEMANGAT BERTUMBUH • 2027</span></div><div class="am27-year">2027</div></section>
 <h2>Daily Sales Report Portal</h2>
 <p style="color:#666;font-size:13px">Mode: Supabase Cloud Server Connected</p>
 <div id="loadingStatus">Menghubungkan ke database...</div>
@@ -810,5 +811,28 @@ await loadPeriodPsmNames($("datePicker").value);
 }
 document.addEventListener("DOMContentLoaded",init);
 </script>
+
+<style id="alfamart-2027-refresh">
+:root{--am-red:#e5232b;--am-yellow:#ffd21f;--am-blue:#1556a6}
+body{background:linear-gradient(135deg,#fff7e5 0%,#f4f7ff 48%,#fff0f0 100%)!important}
+.container{border:1px solid #f0d8c0!important;border-radius:24px!important;box-shadow:0 22px 60px #6e243018!important}
+.am27-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;min-height:190px;margin:0 0 18px;padding:24px;border-radius:20px;color:#fff;background:linear-gradient(115deg,#a90e20 0%,#e5232b 48%,#f5a900 100%);box-shadow:0 13px 30px #b91d2930}
+.am27-hero:before{content:"";position:absolute;z-index:-1;width:260px;height:260px;right:-65px;top:-125px;border:2px solid #ffffff55;border-radius:50%;box-shadow:0 0 0 24px #ffffff12,0 0 0 50px #ffffff0b}
+.am27-hero:after{content:"2027";position:absolute;z-index:-1;right:15px;bottom:-43px;color:#ffffff16;font-size:clamp(95px,17vw,160px);font-weight:1000;letter-spacing:-8px}
+.am27-eyebrow{font-size:10px;font-weight:900;letter-spacing:2px;color:#fff3c4}
+.am27-title{margin:7px 0 3px;font-size:clamp(24px,4vw,36px);line-height:1.08;font-weight:950;letter-spacing:-1px}
+.am27-sub{max-width:520px;margin-top:8px;color:#fff9e8;font-size:12px;font-weight:600}
+.am27-year{align-self:center;display:grid;place-items:center;width:94px;height:94px;border:5px solid #fff;border-radius:50%;background:linear-gradient(145deg,#ffdc35,#f6a900);color:#b20e20;font-size:23px;font-weight:1000;box-shadow:0 7px 20px #7e0b2035}
+.am27-chip{display:inline-flex;margin-top:13px;padding:6px 11px;border:1px solid #ffffff66;border-radius:99px;background:#ffffff20;color:white;font-size:10px;font-weight:850;letter-spacing:.6px}
+h2{display:none!important}
+h3{color:#a91e29!important}
+.btn-target{background:linear-gradient(110deg,#c91527,#f04435)!important}
+.btn-preview{background:linear-gradient(110deg,#1455a4,#287bd0)!important}
+.btn-wa{background:linear-gradient(110deg,#079c68,#22c98b)!important}
+.btn-rekap{background:linear-gradient(110deg,#d18a00,#f0b51d)!important;color:#4b2600!important}
+th{background:linear-gradient(110deg,#fff0c2,#ffe2a0)!important;color:#7a2630!important}
+@media(max-width:560px){.am27-hero{min-height:165px;padding:18px;grid-template-columns:minmax(0,1fr) 70px}.am27-year{width:66px;height:66px;border-width:4px;font-size:17px}.am27-title{font-size:24px}.am27-sub{font-size:11px}}
+</style>
+
 </body>
 </html>
