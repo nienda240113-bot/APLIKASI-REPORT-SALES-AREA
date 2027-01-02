@@ -593,7 +593,8 @@ async function loadStoreTargets(code,date){
  for(let i=1;i<=10;i++){$(`name_psm${i}`).value=activePsmNames[i-1];$("name_psm"+i).readOnly=isPeriodSpecificPsmNames;$(`targ_psm${i}`).value=pt[i-1]??"";}
  const {data:monthly,error:monthlyError}=await db.from("store_monthly_targets").select("target_mtd").eq("store_code",code).eq("month_start",monthStart).maybeSingle();
  if(monthlyError)throw monthlyError;
- const januaryTarget=monthStart==="2027-01-01"?JAN_2027_TARGETS[code]:undefined;\n $("targetMTD").value=januaryTarget!==undefined?januaryTarget:(monthly&&monthly.target_mtd!==null?monthly.target_mtd:"");
+ const januaryTarget=monthStart==="2027-01-01"?JAN_2027_TARGETS[code]:undefined;
+ $("targetMTD").value=januaryTarget!==undefined?januaryTarget:(monthly&&monthly.target_mtd!==null?monthly.target_mtd:"");
  const periodNo=getTargetPeriod(date);
  const {data:periodTarget,error:periodError}=await db.from("store_period_targets").select("target_tebus,target_serba").eq("store_code",code).eq("month_start",monthStart).eq("period_no",periodNo).maybeSingle();
  if(periodError)throw periodError;
@@ -818,8 +819,8 @@ const watched=["targetMTD","actualSales","gmPercent","actualNewMember","totalStr
 for(let i=1;i<=4;i++)watched.push(`targ_fokus${i}`,`act_fokus${i}`);
 for(let i=1;i<=10;i++){watched.push(`targ_psm${i}`,`act_psm${i}`);$("name_psm"+i).addEventListener("change",saveSharedPsmNames);}
 watched.forEach(id=>$(id).addEventListener("input",()=>{markAsUnsaved();calculateAllCalculations()}));
-$("datePicker").addEventListener("change",()=>{markAsUnsaved();isTwentyStoresComplete=false;updateButtonLockState();calculateAllCalculations();if($("storeSelect").value&&$("shiftSelect").value)loadReport();else loadPeriodPsmNames($("datePicker").value).catch(error=>setStatus("Gagal memuat nama item PSM periode: "+error.message));refreshTwentyStoreRecapAvailability()});
-$("storeSelect").addEventListener("change",loadReport);$("shiftSelect").addEventListener("change",()=>{markAsUnsaved();isTwentyStoresComplete=false;updateButtonLockState();loadReport();refreshTwentyStoreRecapAvailability()});
+$("datePicker").addEventListener("change",()=>{markAsUnsaved();isTwentyStoresComplete=false;updateButtonLockState();calculateAllCalculations();const code=$("storeSelect").value,date=$("datePicker").value;if(code){loadStoreTargets(code,date).catch(error=>setStatus("Gagal memuat target toko: "+error.message));if($("shiftSelect").value)loadReport()}else loadPeriodPsmNames(date).catch(error=>setStatus("Gagal memuat nama item PSM periode: "+error.message));refreshTwentyStoreRecapAvailability()});
+$("storeSelect").addEventListener("change",()=>{const code=$("storeSelect").value,date=$("datePicker").value;if(code)loadStoreTargets(code,date).catch(error=>setStatus("Gagal memuat target toko: "+error.message));if($("shiftSelect").value)loadReport();else setStatus("Toko dipilih. Target MTD Januari 2027 dimuat otomatis; pilih shift untuk mengisi laporan.");});$("shiftSelect").addEventListener("change",()=>{markAsUnsaved();isTwentyStoresComplete=false;updateButtonLockState();loadReport();refreshTwentyStoreRecapAvailability()});
 $("btnSave").addEventListener("click",saveReportToCloud);$("btnPreview").addEventListener("click",showWaPreview);
 $("btnSendWa").addEventListener("click",sendToWhatsApp);$("btnSummary").addEventListener("click",showTotalSummaryPreview);
 $("btnSummaryWa").addEventListener("click",sendTotalSummaryWhatsApp);$("btnClose").addEventListener("click",closeWaPreview);
