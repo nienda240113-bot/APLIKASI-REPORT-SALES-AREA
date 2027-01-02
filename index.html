@@ -365,6 +365,28 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-CtUTykn1UsuazPDDJariQ_hsTrTnys
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const DEFAULT_PSM_NAMES = ["Aqua","Buavita","FF","Tango","H&S","French","Mamy poko","Biore","PSM Item 9","PSM Item 10"];
 const FOCUS_NAMES = ["Tebus Murah","Serba Gratis","Sueugeer","Promo Ceban"];
+const JAN_2027_TARGETS = {
+ "CI30":228156279,
+ "CG54":517920401,
+ "CG76":299919060,
+ "CA71":246878955,
+ "C965":461023055,
+ "CI15":191883648,
+ "CF50":233242617,
+ "C560":242626514,
+ "CH41":347984444,
+ "CC21":276519332,
+ "C624":432771509,
+ "CE47":453144921,
+ "C154":223711118,
+ "C574":567472276,
+ "CG86":247684623,
+ "CH81":365247327,
+ "CA94":287768797,
+ "C935":287696457,
+ "C184":343133599,
+ "C573":265631610
+};
 let isSavedToCloud = false;
 let globalSummaryText = "";
 let sharedPsmNames = [...DEFAULT_PSM_NAMES];
@@ -571,7 +593,7 @@ async function loadStoreTargets(code,date){
  for(let i=1;i<=10;i++){$(`name_psm${i}`).value=activePsmNames[i-1];$("name_psm"+i).readOnly=isPeriodSpecificPsmNames;$(`targ_psm${i}`).value=pt[i-1]??"";}
  const {data:monthly,error:monthlyError}=await db.from("store_monthly_targets").select("target_mtd").eq("store_code",code).eq("month_start",monthStart).maybeSingle();
  if(monthlyError)throw monthlyError;
- $("targetMTD").value=monthly&&monthly.target_mtd!==null?monthly.target_mtd:"";
+ const januaryTarget=monthStart==="2027-01-01"?JAN_2027_TARGETS[code]:undefined;\n $("targetMTD").value=januaryTarget!==undefined?januaryTarget:(monthly&&monthly.target_mtd!==null?monthly.target_mtd:"");
  const periodNo=getTargetPeriod(date);
  const {data:periodTarget,error:periodError}=await db.from("store_period_targets").select("target_tebus,target_serba").eq("store_code",code).eq("month_start",monthStart).eq("period_no",periodNo).maybeSingle();
  if(periodError)throw periodError;
